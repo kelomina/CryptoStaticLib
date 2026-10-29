@@ -1,44 +1,61 @@
 # 架构说明
 
-## 目标分层
+## 分层
 
-CryptoStaticLib 采用简单三层结构：
+1. **公共接口层**：`include/crypto_static_lib/`，只暴露稳定声明。
+2. **实现层**：`src/`，包含实现与内部头，不对外暴露。
+3. **验证层**：`tests/`，单元测试、向量夹具与最小消费者。
 
-1. **公共接口层**：`include/crypto_static_lib/`，只暴露稳定的公共声明。
-2. **实现层**：`src/`，包含实现细节，不对外暴露内部头文件。
-3. **验证层**：`tests/`，覆盖单元测试与最小消费者夹具。
+## 模块划分
 
-## 目录边界
+| 模块 | 源文件 | 依赖 |
+| --- | --- | --- |
+| 版本 | `src/version.cpp` | 无 |
+| AES 分组 | `src/aes.cpp` | `aes_internal.h` |
+| AES 模式 | `src/aes_modes.cpp` | `aes_internal.h`、`ct_compare.h` |
+| AES AEAD | `src/aes_aead.cpp` | `aes_internal.h`、`byte_order.h`、`ct_compare.h` |
+| XChaCha20-Poly1305 | `src/chacha20poly1305.cpp` | `byte_order.h`、`ct_compare.h` |
+| BLAKE2b | `src/blake2b.cpp` | `byte_order.h` |
+| SHA-2 | `src/sha2.cpp` | `byte_order.h` |
+| SHA-3 / SHAKE | `src/sha3.cpp` | `byte_order.h` |
+| HMAC | `src/mac.cpp` | `sha2.h` |
+| KDF | `src/kdf.cpp` | `mac.h`、`sha2.h`、`blake2b.h` |
 
-- `include/` 之外的实现细节不得被公共头文件引用。
-- `src/` 不得包含 `tests/` 的任何内容。
-- `tests/consumer/` 是独立 CMake 工程，只通过安装后的包接口消费，禁止直接引用源码树头文件。
-- 生成文件（如 `version.h`）位于构建目录的 `generated/` 下，不参与源码提交。
+## 错误模型
 
-## 命名空间
+- 长度/范围/参数错误 → `std::invalid_argument`
+- 状态机误用 → `std::logic_error`
+- 认证失败与填充错误 → `crypto_error`
 
-- 所有公共符号位于 `crypto_static_lib` 命名空间。
-- 内部符号放在匿名命名空间或 `detail` 子命名空间中。
+## 常量时间与清零矩阵
+
+| 敏感数据 | 清零位置 |
+| --- | --- |
+| AES round keys | `aes256_round_keys::~aes256_round_keys` |
+| GCM H 与 GHASH 累加器 | `ghash_state` 析构 |
+| XTS tweak 与 CTS 交换缓冲 | `aes_modes.cpp` 中显式 `secure_clear` |
+| CCM CBC-MAC 状态 | `ccm_cbc_mac` 显式清零 |
+| XChaCha 子密钥、Poly1305 r/s/acc | `poly1305_state` 析构、seal/open 清理 |
+| BLAKE2b 中间态 | `blake2b_state` 析构 |
+| Argon2id 工作区 | `argon2id` 结束与异常路径（`wipe`）清零 |
+| HMAC ipad/opad | 各 `hmac_*_ctx` 构造与 `finish` |
+
+认证标签比较统一使用 `detail::ct_equal`（逐字节 XOR 累积），填充校验逐字节累积非法标志。
+
+## 侧信道声明
+
+本库对认证标签与 CBC 填充做常量时间比较，但**不承诺抗缓存时序侧信道**：AES 使用查表 S 盒而非位切片或硬件后端，Argon2id 未做内存访问混淆。需要强侧信道保证的场景应使用专用实现。
 
 ## C++20 与 ABI
 
-- 统一使用 C++20，关闭编译器扩展（`CXX_EXTENSIONS OFF`）。
-- 公共头文件只使用标准库与稳定类型。
-- 当前静态库不承诺跨编译器/跨运行时的二进制兼容；同一构建工具链内使用。
-
-## 静态链接的多副本风险
-
-静态库被多个模块分别链接时，会各自持有内部状态副本。涉及全局状态、密钥缓存或单例时，必须明确多副本语义，避免假设"全进程只有一份"。当前版本无全局可变状态，`version()` 返回只读常量引用。
+- 统一 C++20，`CXX_EXTENSIONS OFF`。
+- 静态库，不承诺跨编译器二进制兼容；同一工具链内使用。
 
 ## 依赖策略
 
-- 不引入第三方运行时依赖。
-- 新增依赖必须经过评审，说明来源、许可证、可审计性与构建影响。
+- 零第三方运行时依赖，仅用标准库。
+- 不联网、不下载依赖。
 
-## 未来密码算法要求
+## 命名空间
 
-后续实现密码算法时：
-
-- 必须使用经过验证的基元与成熟实现思路，禁止自创密码学。
-- 每个算法必须附带官方或公认测试向量。
-- 必须评估常量时间特性与内存安全。
+公共符号在 `crypto_static_lib`；内部符号在匿名命名空间或 `detail` 子命名空间。

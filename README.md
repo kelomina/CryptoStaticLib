@@ -1,15 +1,21 @@
 # CryptoStaticLib
 
-CryptoStaticLib 是一个 C++20 静态库工程骨架，用于承载后续经过审查的密码学能力。当前版本只提供基础设施与公共版本查询 API，**尚未实现任何密码算法**（没有 SHA、AES、RSA、随机数等）。
+CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对称加密、AEAD、哈希、MAC 与 KDF。所有实现仅使用 C++ 标准库，不联网、不引入外部运行时。
 
-## 当前状态
+## 覆盖范围
 
-- 版本：`0.1.0`（见 [CHANGELOG.md](CHANGELOG.md)）
-- 公共 API：仅 `crypto_static_lib::version()`
+- AES-256：ECB、CBC、CTR、OFB、CFB-8/128、XTS（CTS）、GCM、CCM
+- XChaCha20-Poly1305（draft-irtf-cfrg-xchacha-03）
+- SHA-256 / SHA-384 / SHA-512（FIPS 180-4）
+- SHA3-256 / SHA3-384 / SHA3-512 与 SHAKE128 / SHAKE256（FIPS 202）
+- HMAC-SHA256 / SHA384 / SHA512（RFC 2104 / RFC 4231）
+- HKDF（RFC 5869）、PBKDF2（RFC 8018）、Argon2id（RFC 9106）、`derive_key`
+
+## 当前版本
+
+- 版本：`0.2.0`（见 [CHANGELOG.md](CHANGELOG.md)）
 - 构建系统：CMake 3.25+，Visual Studio 生成器，MSVC x64
-- 测试：一个版本测试程序，Debug/Release 均执行全部显式检查
-- 安装与消费：支持 `cmake --install` 与下游 `find_package(CryptoStaticLib 0.1 CONFIG REQUIRED)`
-- 许可证：尚未选择，使用前请先与维护者确认
+- 测试：11 个 CTest 目标，Debug/Release 均执行全部显式检查
 
 ## 目录结构
 
@@ -19,9 +25,9 @@ CryptoStaticLib/
 ├── CMakePresets.json           # Debug/Release 配置、构建、测试 preset
 ├── cmake/                      # 包配置模板
 ├── include/crypto_static_lib/  # 公共头文件与 version.h 模板
-├── src/                        # 实现
-├── tests/                      # 单元测试与最小消费者夹具
-├── scripts/                    # 文档链接检查脚本
+├── src/                        # 实现与内部头
+├── tests/                      # 单元测试、向量夹具与消费者
+├── scripts/                    # 文档检查与向量生成脚本
 └── docs/                       # 开发与维护文档
 ```
 
@@ -46,13 +52,13 @@ ctest --preset windows-x64-release --output-on-failure
 ## 安装与消费
 
 ```powershell
-cmake --install build/windows-x64-debug --prefix build/install --config Debug
+cmake --install build/windows-x64-debug --prefix build/install-debug --config Debug
 ```
 
 下游工程：
 
 ```cmake
-find_package(CryptoStaticLib 0.1 CONFIG REQUIRED)
+find_package(CryptoStaticLib 0.2.0 CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE CryptoStaticLib::CryptoStaticLib)
 ```
 
@@ -63,6 +69,7 @@ target_link_libraries(your_target PRIVATE CryptoStaticLib::CryptoStaticLib)
 - [构建指南](docs/building.md)
 - [API 说明](docs/api.md)
 - [测试策略](docs/testing.md)
+- [测试向量总表](docs/vectors.md)
 - [发布流程](docs/releasing.md)
 - [安全策略](docs/security.md)
 

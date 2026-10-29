@@ -1,9 +1,10 @@
 # 测试策略
 
-## 当前测试
+## 测试目标
 
-- `tests/version_test.cpp`：验证版本宏与 `version()` 的 major/minor/patch/text，且不使用 `assert`，Release 下仍执行全部显式检查。
-- `tests/consumer/`：最小独立工程，通过 `find_package` 使用安装后的包，证明导出 target 与安装接口真实可用。
+CTest 共 11 个目标：`version`、`crypto_aes_block`、`crypto_aes_modes`、`crypto_aes_aead`、`crypto_xchacha20poly1305`、`crypto_blake2b`、`crypto_sha2`、`crypto_sha3`、`crypto_mac`、`crypto_kdf`、`crypto_argon2id`。
+
+`tests/test_util.h` 提供 `CHECK` / `CHECK_EQ` / `CHECK_THROWS_AS` / `CHECK_BYTES`，使用全局失败计数并在 `main` 返回非零，Release 下仍执行全部检查，不使用 `assert`。
 
 ## 命令
 
@@ -17,10 +18,15 @@ cmake --build --preset windows-x64-release
 ctest --preset windows-x64-release --output-on-failure
 ```
 
-## 未来密码模块测试要求
+## 向量来源
 
-- 必须包含官方或公认测试向量。
-- 必须包含边界与负向测试（非法长度、空输入、错误密钥等）。
-- 必须评估常量时间特性，避免明显的数据依赖分支与内存访问。
-- 必须进行内存安全审查，优先使用静态分析工具并记录结果。
-- 测试不得仅用 `assert`，确保 Release 配置仍执行检查。
+算法测试向量来源与覆盖范围见 [vectors.md](vectors.md)。
+
+## 生成式交叉校验
+
+无法直接取自公开标准的向量由 `scripts/gen_vectors.py` 用独立实现生成，写入 `tests/vectors/*.inc`。运行：
+
+```powershell
+python scripts/gen_vectors.py --list
+python scripts/gen_vectors.py
+```

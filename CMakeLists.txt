@@ -1,13 +1,27 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CryptoStaticLib VERSION 0.1.0 LANGUAGES CXX)
+project(CryptoStaticLib VERSION 0.2.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 option(CRYPTO_STATIC_LIB_BUILD_TESTS "Build CryptoStaticLib tests" ON)
 
-add_library(CryptoStaticLib STATIC src/version.cpp)
+set(CRYPTO_STATIC_LIB_SOURCES
+    src/version.cpp
+    src/aes.cpp
+    src/aes_modes.cpp
+    src/aes_aead.cpp
+    src/chacha20poly1305.cpp
+    src/blake2b.cpp
+    src/sha2.cpp
+    src/sha3.cpp
+    src/mac.cpp
+    src/kdf.cpp
+    # <<< append sources here
+)
+
+add_library(CryptoStaticLib STATIC ${CRYPTO_STATIC_LIB_SOURCES})
 add_library(CryptoStaticLib::CryptoStaticLib ALIAS CryptoStaticLib)
 
 target_compile_features(CryptoStaticLib PUBLIC cxx_std_20)
@@ -38,7 +52,16 @@ install(TARGETS CryptoStaticLib
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
-install(FILES include/crypto_static_lib/crypto_static_lib.h
+install(FILES
+    include/crypto_static_lib/crypto_static_lib.h
+    include/crypto_static_lib/error.h
+    include/crypto_static_lib/aes.h
+    include/crypto_static_lib/chacha20poly1305.h
+    include/crypto_static_lib/sha2.h
+    include/crypto_static_lib/sha3.h
+    include/crypto_static_lib/mac.h
+    include/crypto_static_lib/kdf.h
+    # <<< append headers here
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/crypto_static_lib
 )
 
@@ -76,3 +99,17 @@ if(CRYPTO_STATIC_LIB_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
