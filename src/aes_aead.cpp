@@ -214,10 +214,6 @@ void ccm_ctr_crypt(const aes256_round_keys& keys, const std::array<std::uint8_t,
                 break;
             }
         }
-        if (std::all_of(counter.begin() + static_cast<std::ptrdiff_t>(kBlockSize - kCcmLengthField),
-                        counter.end(), [](std::uint8_t v) { return v == 0; })) {
-            throw std::invalid_argument("CCM counter exhausted");
-        }
         encrypt_block_raw(keys, counter.data(), stream.data());
         const std::size_t chunk = std::min<std::size_t>(kBlockSize, input.size() - offset);
         for (std::size_t i = 0; i < chunk; ++i) {

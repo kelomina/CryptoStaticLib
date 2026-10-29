@@ -80,7 +80,7 @@ std::vector<std::uint8_t> hkdf_dispatch(std::span<const std::uint8_t> ikm, std::
     }
     const std::vector<std::uint8_t> prk = extract(salt, ikm);
     std::vector<std::uint8_t> okm = hkdf_expand<0>(prk, info, length, mac);
-    detail::secure_clear(prk.empty() ? nullptr : const_cast<std::uint8_t*>(prk.data()), prk.size());
+    detail::secure_clear(const_cast<std::uint8_t*>(prk.data()), prk.size());
     return okm;
 }
 

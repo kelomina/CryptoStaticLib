@@ -67,11 +67,8 @@ public:
     }
 
     void update(const std::uint8_t* in, std::size_t len) noexcept {
-        if (len == 0) {
-            return;
-        }
         while (len > 0) {
-            if (buffered_ == 128 && len > 0) {
+            if (buffered_ == 128) {
                 counters_[0] += 128;
                 compress(buffer_.data(), false);
                 buffered_ = 0;
