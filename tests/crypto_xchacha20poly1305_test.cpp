@@ -147,12 +147,77 @@ void test_xchacha_errors() {
 
 }
 
+// RFC 8439 section 2.4.2 ChaCha20 stream encryption.
+void test_chacha20_stream_rfc8439() {
+    const std::array<std::uint8_t, 32> key = {
+        0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+        0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+    };
+    const std::array<std::uint8_t, 12> nonce = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                0x00, 0x4a, 0x00, 0x00, 0x00, 0x00};
+    const std::string text =
+        "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, "
+        "sunscreen would be it.";
+    const std::vector<std::uint8_t> plain(text.begin(), text.end());
+    const std::vector<std::uint8_t> expected = test_util::from_hex(
+        "6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0b"
+        "f91b65c5524733ab8f593dabcd62b3571639d624e65152ab8f530c359f0861d8"
+        "07ca0dbf500d6a6156a38e088a22b65e52bc514d16ccf806818ce91ab7793736"
+        "5af90bbf74a35be6b40b8eedf2785e42874d");
+
+    CHECK_BYTES(chacha20_xcrypt(key, nonce, 1, plain), expected);
+    CHECK_BYTES(chacha20_xcrypt(key, nonce, 1, expected), plain);
+}
+
+void test_chacha20_stream_boundaries() {
+    const chacha20_key key{};
+    const std::array<std::uint8_t, 12> nonce{};
+    const std::vector<std::uint8_t> data(64, 0x5A);
+    CHECK(chacha20_xcrypt(key, nonce, 0, data) != chacha20_xcrypt(key, nonce, 1, data));
+    CHECK(chacha20_xcrypt(key, nonce, 1, {}).empty());
+    CHECK_EQ(chacha20_xcrypt(key, nonce, 0xFFFFFFFFu, data).size(), data.size());
+    CHECK_THROWS_AS(chacha20_xcrypt(key, nonce, 0xFFFFFFFFu, std::vector<std::uint8_t>(65)),
+                    std::invalid_argument);
+}
+
+// RFC 8439 section 2.8.2 AEAD exposed through the public API.
+void test_chacha20poly1305_public_rfc8439() {
+    const chacha20_key key = key_from(
+        "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f");
+    const std::array<std::uint8_t, 12> nonce = {0x07, 0x00, 0x00, 0x00, 0x40, 0x41,
+                                                0x42, 0x43, 0x44, 0x45, 0x46, 0x47};
+    const std::vector<std::uint8_t> aad = test_util::from_hex("50515253c0c1c2c3c4c5c6c7");
+    const std::string text =
+        "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, "
+        "sunscreen would be it.";
+    const std::vector<std::uint8_t> plain(text.begin(), text.end());
+    const std::vector<std::uint8_t> expected = test_util::from_hex(
+        "d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d6"
+        "3dbea45e8ca9671282fafb69da92728b1a71de0a9e060b2905d6a5b67ecd3b36"
+        "92ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc"
+        "3ff4def08e4b7a9de576d26586cec64b6116"
+        "1ae10b594f09e26a7e902ecbd0600691");
+
+    CHECK_BYTES(chacha20poly1305_seal(key, nonce, plain, aad), expected);
+    CHECK_BYTES(chacha20poly1305_open(key, nonce, expected, aad), plain);
+
+    CHECK_THROWS_AS(chacha20poly1305_open(key, nonce, std::vector<std::uint8_t>(15), aad),
+                    std::invalid_argument);
+    std::vector<std::uint8_t> tampered = expected;
+    tampered.back() ^= 0x01;
+    CHECK_THROWS_AS(chacha20poly1305_open(key, nonce, tampered, aad), crypto_error);
+    CHECK_THROWS_AS(chacha20poly1305_open(key, nonce, expected, test_util::from_hex("00")), crypto_error);
+}
+
 }  // namespace
 
 int main() {
     test_chacha20_block_vector();
     test_poly1305_vector();
     test_chacha20poly1305_rfc8439();
+    test_chacha20_stream_rfc8439();
+    test_chacha20_stream_boundaries();
+    test_chacha20poly1305_public_rfc8439();
     test_xchacha_official();
     test_xchacha_generated();
     test_xchacha_errors();

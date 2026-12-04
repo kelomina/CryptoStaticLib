@@ -382,6 +382,35 @@ std::vector<std::uint8_t> chacha20poly1305_open(const std::uint8_t key[32],
 
 }  // namespace detail
 
+std::vector<std::uint8_t> chacha20_xcrypt(const std::array<std::uint8_t, 32>& key,
+                                          std::span<const std::uint8_t, 12> nonce,
+                                          std::uint32_t counter,
+                                          std::span<const std::uint8_t> input) {
+    constexpr std::uint64_t kCounterSpace = 0x100000000ull;
+    const std::uint64_t blocks =
+        (static_cast<std::uint64_t>(input.size()) + kBlockSize - 1) / kBlockSize;
+    if (blocks > kCounterSpace - counter) {
+        throw std::invalid_argument("ChaCha20 counter range exceeds 2^32 blocks");
+    }
+    std::vector<std::uint8_t> out(input.size());
+    chacha20_xor(key.data(), counter, nonce.data(), input, out.data());
+    return out;
+}
+
+std::vector<std::uint8_t> chacha20poly1305_seal(const std::array<std::uint8_t, 32>& key,
+                                                std::span<const std::uint8_t, 12> nonce,
+                                                std::span<const std::uint8_t> plaintext,
+                                                std::span<const std::uint8_t> aad) {
+    return detail::chacha20poly1305_seal(key.data(), nonce, plaintext, aad);
+}
+
+std::vector<std::uint8_t> chacha20poly1305_open(const std::array<std::uint8_t, 32>& key,
+                                                std::span<const std::uint8_t, 12> nonce,
+                                                std::span<const std::uint8_t> in_and_tag,
+                                                std::span<const std::uint8_t> aad) {
+    return detail::chacha20poly1305_open(key.data(), nonce, in_and_tag, aad);
+}
+
 std::vector<std::uint8_t> xchacha20poly1305_seal(const std::array<std::uint8_t, 32>& key,
                                                  std::span<const std::uint8_t, 24> nonce,
                                                  std::span<const std::uint8_t> plaintext,

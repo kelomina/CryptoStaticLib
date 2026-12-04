@@ -1,6 +1,6 @@
 # CryptoStaticLib
 
-CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对称加密、AEAD、哈希、MAC 与 KDF。所有实现仅使用 C++ 标准库，不联网、不引入外部运行时。
+CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对称加密、AEAD、哈希、MAC、KDF 与非对称（X25519/Ed25519/X448/Ed448/Ristretto255/Decaf448）。所有实现仅使用 C++ 标准库，不联网、不引入外部运行时。
 
 ## 覆盖范围
 
@@ -10,12 +10,15 @@ CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对
 - SHA3-256 / SHA3-384 / SHA3-512 与 SHAKE128 / SHAKE256（FIPS 202）
 - HMAC-SHA256 / SHA384 / SHA512（RFC 2104 / RFC 4231）
 - HKDF（RFC 5869）、PBKDF2（RFC 8018）、Argon2id（RFC 9106）、`derive_key`
+- X25519 / Ed25519（RFC 7748 / RFC 8032）
+- X448 / Ed448（RFC 7748 / RFC 8032）
+- Ristretto255 / Decaf448（RFC 9496）
 
 ## 当前版本
 
-- 版本：`0.2.0`（见 [CHANGELOG.md](CHANGELOG.md)）
+- 版本：`0.3.0`（见 [CHANGELOG.md](CHANGELOG.md)）
 - 构建系统：CMake 3.25+，Visual Studio 生成器，MSVC x64
-- 测试：11 个 CTest 目标，Debug/Release 均执行全部显式检查
+- 测试：17 个 CTest 目标，Debug/Release 均执行全部显式检查
 
 ## 目录结构
 
@@ -58,7 +61,7 @@ cmake --install build/windows-x64-debug --prefix build/install-debug --config De
 下游工程：
 
 ```cmake
-find_package(CryptoStaticLib 0.2.0 CONFIG REQUIRED)
+find_package(CryptoStaticLib 0.3.0 CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE CryptoStaticLib::CryptoStaticLib)
 ```
 

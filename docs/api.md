@@ -1,6 +1,6 @@
 # API 说明
 
-CryptoStaticLib 0.2.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC 与 KDF。所有符号位于 `crypto_static_lib` 命名空间。
+CryptoStaticLib 0.3.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF 与非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）。所有符号位于 `crypto_static_lib` 命名空间。
 
 ## 头文件
 
@@ -8,7 +8,7 @@ CryptoStaticLib 0.2.0 提供零第三方依赖的 C++20 静态密码库，覆盖
 #include <crypto_static_lib/crypto_static_lib.h>  // 伞头
 ```
 
-伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`。也可以单独包含某个模块头。
+伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`。也可以单独包含某个模块头。
 
 ## 错误模型
 
@@ -51,6 +51,19 @@ aes_block aes256_decrypt_block(const aes256_key&, std::span<const std::uint8_t, 
 
 CCM 的附加数据长度遵循 SP 800-38C A.2.2：`< 0xFF00` 使用 2 字节编码，更大长度使用 `0xFFFE` / `0xFFFF` 扩展编码（4 / 8 字节长度域）。
 
+## ChaCha20 / ChaCha20-Poly1305
+
+```cpp
+using chacha20_key = std::array<std::uint8_t, 32>;
+
+std::vector<std::uint8_t> chacha20_xcrypt(const chacha20_key&, std::span<const std::uint8_t, 12>,
+                                          std::uint32_t counter, std::span<const std::uint8_t> input);
+std::vector<std::uint8_t> chacha20poly1305_seal(const chacha20_key&, std::span<const std::uint8_t, 12>, ...);
+std::vector<std::uint8_t> chacha20poly1305_open(const chacha20_key&, std::span<const std::uint8_t, 12>, ...);
+```
+
+RFC 8439。12 字节 nonce。`chacha20_xcrypt` 加解密共用同一调用，`counter` 为初始 32 位块计数器，输入所需块数越过 `2^32` 时抛 `invalid_argument`。`seal` 返回 `ciphertext || tag`（16 字节 tag），`open` 常量时间校验，失败抛 `crypto_error`。
+
 ## XChaCha20-Poly1305
 
 ```cpp
@@ -78,6 +91,93 @@ std::vector<std::uint8_t> xchacha20poly1305_open(const std::array<std::uint8_t,3
 - `pbkdf2_hmac_sha256/384/512`：`iterations >= 1`、`length >= 1`。
 - `argon2id`：Argon2id v=0x13，单线程按 slice 顺序处理；`salt.size() >= 8`、`m_cost_kib >= 8*lanes`、`t_cost >= 1`、`lanes ∈ [1, 0xFFFFFF]`、`length >= 4`。
 - `derive_key`：`context.size() <= 255`、`length ∈ [1, 8160]`，标签为 `"CryptoStaticLib/DeriveKey/v1" || 0x00 || context`，输出为 HKDF-SHA256(ikm, salt={}, info=label, length)。
+
+## X25519
+
+```cpp
+using x25519_key = std::array<std::uint8_t, 32>;
+x25519_key x25519_public_key(const x25519_key& secret);
+x25519_key x25519(const x25519_key& secret, const x25519_key& peer_public_key);
+```
+
+RFC 7748 曲线 25519 标量乘法。`x25519_public_key` 为 `X25519(secret, 9)`。共享密钥全零（低阶点）时抛 `crypto_error`。
+
+## Ed25519
+
+```cpp
+using ed25519_seed = std::array<std::uint8_t, 32>;
+using ed25519_public_key = std::array<std::uint8_t, 32>;
+using ed25519_signature = std::array<std::uint8_t, 64>;
+ed25519_public_key ed25519_public_key_from_seed(const ed25519_seed& seed);
+ed25519_signature ed25519_sign(const ed25519_seed& seed, std::span<const std::uint8_t> message);
+bool ed25519_verify(const ed25519_public_key&, std::span<const std::uint8_t> message,
+                    const ed25519_signature& signature);
+```
+
+RFC 8032 PureEdDSA（无上下文）。签名确定性：`R = H(prefix || M)`，`S = r + H(R||A||M)·k mod L`。`verify` 为严格模式：拒绝非规范点编码与 `S >= L`。
+
+## X448
+
+```cpp
+using x448_key = std::array<std::uint8_t, 56>;
+x448_key x448_public_key(const x448_key& secret);
+x448_key x448(const x448_key& secret, const x448_key& peer_public_key);
+```
+
+RFC 7748 曲线 448。`x448_public_key` 为 `X448(secret, 5)`。共享密钥全零时抛 `crypto_error`。
+
+## Ed448
+
+```cpp
+using ed448_seed = std::array<std::uint8_t, 57>;
+using ed448_public_key = std::array<std::uint8_t, 57>;
+using ed448_signature = std::array<std::uint8_t, 114>;
+ed448_public_key ed448_public_key_from_seed(const ed448_seed& seed);
+ed448_signature ed448_sign(const ed448_seed& seed, std::span<const std::uint8_t> message,
+                           std::span<const std::uint8_t> context = {});
+bool ed448_verify(const ed448_public_key&, std::span<const std::uint8_t> message,
+                  const ed448_signature& signature, std::span<const std::uint8_t> context = {});
+```
+
+RFC 8032 Ed448（SHAKE256 域分离）。支持上下文（≤255 字节），PH 前缀为 `"SigEd448"`。`verify` 严格模式拒绝非规范点与 `S >= L`。
+
+## Ristretto255
+
+```cpp
+using ristretto255_element = std::array<std::uint8_t, 32>;
+using ristretto255_scalar = std::array<std::uint8_t, 32>;
+ristretto255_element ristretto255_identity();
+ristretto255_element ristretto255_generator();
+ristretto255_element ristretto255_decode(std::span<const std::uint8_t, 32> encoding);
+ristretto255_element ristretto255_add(const ristretto255_element&, const ristretto255_element&);
+ristretto255_element ristretto255_subtract(const ristretto255_element&, const ristretto255_element&);
+ristretto255_element ristretto255_negate(const ristretto255_element&);
+ristretto255_element ristretto255_scalar_mult(const ristretto255_scalar&, const ristretto255_element&);
+ristretto255_element ristretto255_scalar_mult_base(const ristretto255_scalar&);
+ristretto255_element ristretto255_from_uniform(std::span<const std::uint8_t, 64> uniform);
+bool ristretto255_equal(const ristretto255_element&, const ristretto255_element&);
+```
+
+RFC 9496 素阶群（Curve25519 的 8 阶商）。`decode` 仅接受规范编码（非负、可表示），否则抛 `crypto_error`。`from_uniform` 为 64 字节均匀串的 MAP 派生。`equal` 为编码字节相等（同群元素编码唯一）。
+
+## Decaf448
+
+```cpp
+using decaf448_element = std::array<std::uint8_t, 56>;
+using decaf448_scalar = std::array<std::uint8_t, 56>;
+decaf448_element decaf448_identity();
+decaf448_element decaf448_generator();
+decaf448_element decaf448_decode(std::span<const std::uint8_t, 56> encoding);
+decaf448_element decaf448_add(const decaf448_element&, const decaf448_element&);
+decaf448_element decaf448_subtract(const decaf448_element&, const decaf448_element&);
+decaf448_element decaf448_negate(const decaf448_element&);
+decaf448_element decaf448_scalar_mult(const decaf448_scalar&, const decaf448_element&);
+decaf448_element decaf448_scalar_mult_base(const decaf448_scalar&);
+decaf448_element decaf448_from_uniform(std::span<const std::uint8_t, 112> uniform);
+bool decaf448_equal(const decaf448_element&, const decaf448_element&);
+```
+
+RFC 9496 素阶群（Edwards448 的 4 阶商），生成元为 `2·B`。`decode` 拒绝非规范、非负或非平方编码，抛 `crypto_error`。`from_uniform` 为 112 字节均匀串的 MAP 派生。
 
 ## 线程安全
 

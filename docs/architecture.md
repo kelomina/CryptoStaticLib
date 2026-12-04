@@ -20,6 +20,14 @@
 | SHA-3 / SHAKE | `src/sha3.cpp` | `byte_order.h` |
 | HMAC | `src/mac.cpp` | `sha2.h` |
 | KDF | `src/kdf.cpp` | `mac.h`、`sha2.h`、`blake2b.h` |
+| Curve25519 基元 | `src/curve25519.cpp` | `curve25519_internal.h` |
+| X25519 | `src/x25519.cpp` | `curve25519_internal.h` |
+| Ed25519 | `src/ed25519.cpp` | `curve25519_internal.h`、`secure_clear.h` |
+| Ristretto255 | `src/ristretto255.cpp` | `curve25519_internal.h` |
+| Curve448 基元 | `src/curve448.cpp` | `curve448_internal.h` |
+| X448 | `src/x448.cpp` | `curve448_internal.h` |
+| Ed448 | `src/ed448.cpp` | `curve448_internal.h`、`secure_clear.h` |
+| Decaf448 | `src/decaf448.cpp` | `curve448_internal.h` |
 
 ## 错误模型
 
@@ -39,6 +47,8 @@
 | BLAKE2b 中间态 | `blake2b_state` 析构 |
 | Argon2id 工作区 | `argon2id` 结束与异常路径（`wipe`）清零 |
 | HMAC ipad/opad | 各 `hmac_*_ctx` 构造与 `finish` |
+| Ed25519 扩展私钥标量 | `ed25519_sign` 结束与异常路径 `secure_clear` |
+| Ed448 扩展私钥标量 | `ed448_sign` 结束与异常路径 `secure_clear` |
 
 认证标签比较统一使用 `detail::ct_equal`（逐字节 XOR 累积），填充校验逐字节累积非法标志。
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CryptoStaticLib VERSION 0.2.0 LANGUAGES CXX)
+project(CryptoStaticLib VERSION 0.3.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -18,6 +18,14 @@ set(CRYPTO_STATIC_LIB_SOURCES
     src/sha3.cpp
     src/mac.cpp
     src/kdf.cpp
+    src/curve25519.cpp
+    src/x25519.cpp
+    src/ed25519.cpp
+    src/curve448.cpp
+    src/x448.cpp
+    src/ed448.cpp
+    src/ristretto255.cpp
+    src/decaf448.cpp
     # <<< append sources here
 )
 
@@ -61,6 +69,12 @@ install(FILES
     include/crypto_static_lib/sha3.h
     include/crypto_static_lib/mac.h
     include/crypto_static_lib/kdf.h
+    include/crypto_static_lib/x25519.h
+    include/crypto_static_lib/ed25519.h
+    include/crypto_static_lib/x448.h
+    include/crypto_static_lib/ed448.h
+    include/crypto_static_lib/ristretto255.h
+    include/crypto_static_lib/decaf448.h
     # <<< append headers here
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/crypto_static_lib
 )

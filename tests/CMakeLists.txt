@@ -23,6 +23,12 @@ add_crypto_test(CryptoStaticLibSha3Tests crypto_sha3_test.cpp crypto_sha3)
 add_crypto_test(CryptoStaticLibMacTests crypto_mac_test.cpp crypto_mac)
 add_crypto_test(CryptoStaticLibKdfTests crypto_kdf_test.cpp crypto_kdf)
 add_crypto_test(CryptoStaticLibArgon2idTests crypto_argon2id_test.cpp crypto_argon2id)
+add_crypto_test(CryptoStaticLibX25519Tests crypto_x25519_test.cpp crypto_x25519)
+add_crypto_test(CryptoStaticLibEd25519Tests crypto_ed25519_test.cpp crypto_ed25519)
+add_crypto_test(CryptoStaticLibX448Tests crypto_x448_test.cpp crypto_x448)
+add_crypto_test(CryptoStaticLibEd448Tests crypto_ed448_test.cpp crypto_ed448)
+add_crypto_test(CryptoStaticLibRistretto255Tests crypto_ristretto255_test.cpp crypto_ristretto255)
+add_crypto_test(CryptoStaticLibDecaf448Tests crypto_decaf448_test.cpp crypto_decaf448)
 # <<< append test targets here
 
 

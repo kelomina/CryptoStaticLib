@@ -33,6 +33,12 @@
 | PBKDF2 三种 | `gen_vectors.py:pbkdf2` | 多迭代、多块 |
 | Argon2id | RFC 9106 §5.3.3 + `gen_vectors.py:argon2id-alt` | 标准参数、secret、ad |
 | DeriveKey | `gen_vectors.py:derivekey` | 空 context、长度边界 |
+| X25519 | RFC 7748 §6.1 | 公钥派生、共享密钥、低阶拒绝 |
+| Ed25519 | RFC 8032 §7.1 | seed→pub、签名、验证、篡改 |
+| X448 | RFC 7748 §6.2 | 公钥派生、共享密钥、低阶拒绝 |
+| Ed448 | RFC 8032 §7.4 | 空/单字节消息、上下文、篡改 |
+| Ristretto255 | RFC 9496 附录 A | 生成元倍数、非法编码拒绝、`from_uniform` |
+| Decaf448 | RFC 9496 附录 B | 生成元倍数、非法编码拒绝、`from_uniform` |
 
 ## 生成器 suite 清单
 
