@@ -46,6 +46,10 @@ hmac_sha256_ctx::hmac_sha256_ctx(std::span<const std::uint8_t> key) {
     detail::secure_clear(outer_key.data(), outer_key.size());
 }
 
+hmac_sha256_ctx::~hmac_sha256_ctx() noexcept {
+    detail::secure_clear(outer_key_.data(), outer_key_.size());
+}
+
 void hmac_sha256_ctx::update(std::span<const std::uint8_t> data) {
     if (finished_) {
         throw std::logic_error("hmac_sha256_ctx::update called after finish");
@@ -85,6 +89,10 @@ hmac_sha384_ctx::hmac_sha384_ctx(std::span<const std::uint8_t> key) {
     detail::secure_clear(outer_key.data(), outer_key.size());
 }
 
+hmac_sha384_ctx::~hmac_sha384_ctx() noexcept {
+    detail::secure_clear(outer_key_.data(), outer_key_.size());
+}
+
 void hmac_sha384_ctx::update(std::span<const std::uint8_t> data) {
     if (finished_) {
         throw std::logic_error("hmac_sha384_ctx::update called after finish");
@@ -122,6 +130,10 @@ hmac_sha512_ctx::hmac_sha512_ctx(std::span<const std::uint8_t> key) {
     detail::secure_clear(padded.data(), padded.size());
     detail::secure_clear(inner_key.data(), inner_key.size());
     detail::secure_clear(outer_key.data(), outer_key.size());
+}
+
+hmac_sha512_ctx::~hmac_sha512_ctx() noexcept {
+    detail::secure_clear(outer_key_.data(), outer_key_.size());
 }
 
 void hmac_sha512_ctx::update(std::span<const std::uint8_t> data) {

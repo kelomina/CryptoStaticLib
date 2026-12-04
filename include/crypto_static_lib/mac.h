@@ -21,6 +21,10 @@ hmac_sha512_tag hmac_sha512(std::span<const std::uint8_t> key, std::span<const s
 class hmac_sha256_ctx {
 public:
     explicit hmac_sha256_ctx(std::span<const std::uint8_t> key);
+    /// Wipes the buffered outer key (hash states wipe themselves).
+    ~hmac_sha256_ctx() noexcept;
+    hmac_sha256_ctx(const hmac_sha256_ctx&) = default;
+    hmac_sha256_ctx& operator=(const hmac_sha256_ctx&) = default;
     void update(std::span<const std::uint8_t> data);
     hmac_sha256_tag finish();
 
@@ -34,6 +38,9 @@ private:
 class hmac_sha384_ctx {
 public:
     explicit hmac_sha384_ctx(std::span<const std::uint8_t> key);
+    ~hmac_sha384_ctx() noexcept;
+    hmac_sha384_ctx(const hmac_sha384_ctx&) = default;
+    hmac_sha384_ctx& operator=(const hmac_sha384_ctx&) = default;
     void update(std::span<const std::uint8_t> data);
     hmac_sha384_tag finish();
 
@@ -47,6 +54,9 @@ private:
 class hmac_sha512_ctx {
 public:
     explicit hmac_sha512_ctx(std::span<const std::uint8_t> key);
+    ~hmac_sha512_ctx() noexcept;
+    hmac_sha512_ctx(const hmac_sha512_ctx&) = default;
+    hmac_sha512_ctx& operator=(const hmac_sha512_ctx&) = default;
     void update(std::span<const std::uint8_t> data);
     hmac_sha512_tag finish();
 

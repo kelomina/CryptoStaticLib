@@ -177,6 +177,39 @@ void test_ccm_parameter_errors() {
     CHECK(aes256_ccm_open(key, nonce, aes256_ccm_seal(key, nonce, {}, {}, 16), {}, 16).empty());
 }
 
+void test_ccm_aad_length_encodings() {
+    // Expected values cross-checked against cryptography 50.0.1 AESCCM, which follows
+    // the SP 800-38C A.2.2 2-byte / 0xFFFE / 0xFFFF associated-data length encodings.
+    const aes256_key key = key_from("505152535455565758595a5b5c5d5e5f"
+                                    "606162636465666768696a6b6c6d6e6f");
+    const auto nonce = nonce_from("101112131415161718191a1b");
+    const std::vector<std::uint8_t> plain = test_util::from_hex("202122232425262728292a2b2c2d2e2f");
+
+    struct aad_case {
+        std::size_t aad_len;
+        const char* sealed;
+    };
+    const aad_case cases[] = {
+        {0xFEFF, "c839cab4e2416ee4037d8c8129d7385a3ae7ccfe167d0c49e56e358859f614c1"},
+        {0xFF00, "c839cab4e2416ee4037d8c8129d7385a89d526b75f1cf8d7c4b5ab2a8fc4a5f4"},
+        {0x10001, "c839cab4e2416ee4037d8c8129d7385a0f4f49814c1cfd06c16579053d478eca"},
+    };
+
+    for (const aad_case& item : cases) {
+        std::vector<std::uint8_t> aad(item.aad_len);
+        for (std::size_t i = 0; i < aad.size(); ++i) {
+            aad[i] = static_cast<std::uint8_t>((i * 13 + 7) & 0xFF);
+        }
+        const std::vector<std::uint8_t> expected = test_util::from_hex(item.sealed);
+        CHECK_BYTES(aes256_ccm_seal(key, nonce, plain, aad, 16), expected);
+        CHECK_BYTES(aes256_ccm_open(key, nonce, expected, aad, 16), plain);
+
+        std::vector<std::uint8_t> tampered = expected;
+        tampered.back() ^= 0x01;
+        CHECK_THROWS_AS(aes256_ccm_open(key, nonce, tampered, aad, 16), crypto_error);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -184,6 +217,7 @@ int main() {
     test_gcm_short_tags();
     test_ccm_generated();
     test_ccm_parameter_errors();
+    test_ccm_aad_length_encodings();
     return test_util::finish("crypto_aes_aead");
 }
 

@@ -5,6 +5,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <crypto_static_lib/mac.h>
@@ -62,11 +63,15 @@ std::vector<std::uint8_t> hkdf_expand(std::span<const std::uint8_t> prk, std::sp
         std::vector<std::uint8_t> input = previous;
         input.insert(input.end(), info.begin(), info.end());
         input.push_back(static_cast<std::uint8_t>(counter));
-        const std::vector<std::uint8_t> block = mac(prk, input);
+        std::vector<std::uint8_t> block = mac(prk, input);
         const std::size_t need = std::min<std::size_t>(block.size(), length - okm.size());
         okm.insert(okm.end(), block.begin(), block.begin() + static_cast<std::ptrdiff_t>(need));
+        detail::secure_clear(previous.data(), previous.size());
         previous.assign(block.begin(), block.end());
+        detail::secure_clear(block.data(), block.size());
+        detail::secure_clear(input.data(), input.size());
     }
+    detail::secure_clear(previous.data(), previous.size());
     return okm;
 }
 
@@ -102,13 +107,16 @@ std::vector<std::uint8_t> pbkdf2(std::span<const std::uint8_t> password, std::sp
         std::vector<std::uint8_t> u = mac(password, input);
         std::vector<std::uint8_t> t = u;
         for (std::uint32_t round = 1; round < iterations; ++round) {
-            u = mac(password, std::span<const std::uint8_t>(u.data(), u.size()));
+            std::vector<std::uint8_t> next = mac(password, std::span<const std::uint8_t>(u.data(), u.size()));
+            detail::secure_clear(u.data(), u.size());
+            u = std::move(next);
             for (std::size_t i = 0; i < t.size(); ++i) {
                 t[i] ^= u[i];
             }
         }
         const std::size_t need = std::min<std::size_t>(hashlen, length - out.size());
         out.insert(out.end(), t.begin(), t.begin() + static_cast<std::ptrdiff_t>(need));
+        detail::secure_clear(u.data(), u.size());
         detail::secure_clear(t.data(), t.size());
     }
     return out;

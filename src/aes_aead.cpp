@@ -171,12 +171,28 @@ std::array<std::uint8_t, kBlockSize> ccm_cbc_mac(const aes256_round_keys& keys,
     encrypt_block_raw(keys, x.data(), x.data());
 
     if (!aad.empty()) {
-        const std::size_t total = 2 + aad.size();
+        // SP 800-38C A.2.2: the associated data length uses a 2-byte encoding below
+        // 0xFF00, otherwise the 0xFFFE / 0xFFFF escapes with a 4- or 8-byte length.
+        std::size_t prefix_len = 2;
+        if (aad.size() >= 0xFF00) {
+            prefix_len = aad.size() <= 0xFFFFFFFFu ? 6 : 10;
+        }
+        const std::size_t total = prefix_len + aad.size();
         const std::size_t blocks = (total + kBlockSize - 1) / kBlockSize;
         std::vector<std::uint8_t> buffer(blocks * kBlockSize, 0);
-        buffer[0] = static_cast<std::uint8_t>(aad.size() >> 8);
-        buffer[1] = static_cast<std::uint8_t>(aad.size());
-        std::memcpy(buffer.data() + 2, aad.data(), aad.size());
+        if (prefix_len == 2) {
+            buffer[0] = static_cast<std::uint8_t>(aad.size() >> 8);
+            buffer[1] = static_cast<std::uint8_t>(aad.size());
+        } else if (prefix_len == 6) {
+            buffer[0] = 0xFF;
+            buffer[1] = 0xFE;
+            detail::store_be32(buffer.data() + 2, static_cast<std::uint32_t>(aad.size()));
+        } else {
+            buffer[0] = 0xFF;
+            buffer[1] = 0xFF;
+            detail::store_be64(buffer.data() + 2, static_cast<std::uint64_t>(aad.size()));
+        }
+        std::memcpy(buffer.data() + prefix_len, aad.data(), aad.size());
         for (std::size_t offset = 0; offset < buffer.size(); offset += kBlockSize) {
             xor_block(x.data(), buffer.data() + offset);
             encrypt_block_raw(keys, x.data(), x.data());

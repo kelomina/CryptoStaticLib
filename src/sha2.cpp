@@ -166,6 +166,11 @@ void sha512_compress(std::array<std::uint64_t, 8>& state, const std::uint8_t blo
 
 sha256::sha256() noexcept : state_(sha256_iv()) {}
 
+sha256::~sha256() noexcept {
+    detail::secure_clear(state_.data(), sizeof(state_));
+    detail::secure_clear(buffer_.data(), buffer_.size());
+}
+
 void sha256::update(std::span<const std::uint8_t> data) {
     if (finished_) {
         throw std::logic_error("sha256::update called after finish");
@@ -215,6 +220,11 @@ sha256_digest sha256::hash(std::span<const std::uint8_t> data) {
 
 sha384::sha384() noexcept : state_(sha384_iv()) {}
 
+sha384::~sha384() noexcept {
+    detail::secure_clear(state_.data(), sizeof(state_));
+    detail::secure_clear(buffer_.data(), buffer_.size());
+}
+
 void sha384::update(std::span<const std::uint8_t> data) {
     if (finished_) {
         throw std::logic_error("sha384::update called after finish");
@@ -263,6 +273,11 @@ sha384_digest sha384::hash(std::span<const std::uint8_t> data) {
 // ---------------------------------------------------------------- sha512
 
 sha512::sha512() noexcept : state_(sha512_iv()) {}
+
+sha512::~sha512() noexcept {
+    detail::secure_clear(state_.data(), sizeof(state_));
+    detail::secure_clear(buffer_.data(), buffer_.size());
+}
 
 void sha512::update(std::span<const std::uint8_t> data) {
     if (finished_) {

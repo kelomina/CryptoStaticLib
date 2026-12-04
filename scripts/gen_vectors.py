@@ -158,8 +158,10 @@ def _ccm_mac(key: bytes, nonce: bytes, aad: bytes, plaintext: bytes, tag_len: in
     if aad:
         if len(aad) < 0xFF00:
             blocks.append(len(aad).to_bytes(2, "big") + aad)
+        elif len(aad) <= 0xFFFFFFFF:
+            blocks.append(b"\xff\xfe" + len(aad).to_bytes(4, "big") + aad)
         else:
-            raise ValueError("aad too long for this generator")
+            blocks.append(b"\xff\xff" + len(aad).to_bytes(8, "big") + aad)
         blocks[-1] += b"\x00" * (-len(blocks[-1]) % 16)
     blocks.append(plaintext + b"\x00" * (-len(plaintext) % 16))
     x = bytes(16)

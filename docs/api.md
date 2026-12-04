@@ -49,6 +49,8 @@ aes_block aes256_decrypt_block(const aes256_key&, std::span<const std::uint8_t, 
 | GCM | 96 位 nonce，`tag_len ∈ [12,16]`，tag 取前 `tag_len` 字节 |
 | CCM | 96 位 nonce（L=3），`tag_len ∈ {4,6,8,10,12,14,16}` |
 
+CCM 的附加数据长度遵循 SP 800-38C A.2.2：`< 0xFF00` 使用 2 字节编码，更大长度使用 `0xFFFE` / `0xFFFF` 扩展编码（4 / 8 字节长度域）。
+
 ## XChaCha20-Poly1305
 
 ```cpp
