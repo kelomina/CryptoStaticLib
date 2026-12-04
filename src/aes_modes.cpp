@@ -155,10 +155,18 @@ std::vector<std::uint8_t> aes256_ctr_xcrypt(const aes256_key& key, std::span<con
     const std::size_t blocks = (input.size() + kBlockSize - 1) / kBlockSize;
     std::array<std::uint8_t, kBlockSize> last;
     std::memcpy(last.data(), counter.data(), kBlockSize);
-    for (std::size_t i = 1; i < blocks; ++i) {
-        increment_counter_be(last);
+    bool wrapped = false;
+    for (std::size_t i = 1; i < blocks && !wrapped; ++i) {
+        bool carry = true;
+        for (std::size_t j = kBlockSize; j-- > 0;) {
+            if (++last[j] != 0) {
+                carry = false;
+                break;
+            }
+        }
+        wrapped = carry;
     }
-    if (std::all_of(last.begin(), last.end(), [](std::uint8_t v) { return v == 0; })) {
+    if (wrapped) {
         throw std::invalid_argument("CTR counter range exceeds 2^128-1");
     }
     std::array<std::uint8_t, kBlockSize> current;
@@ -228,13 +236,11 @@ std::vector<std::uint8_t> cfb_xcrypt(const aes256_key& key, std::span<const std:
             out[offset + i] = static_cast<std::uint8_t>(input[offset + i] ^ keystream[i]);
         }
         const std::uint8_t* feedback = encrypt ? out.data() + offset : input.data() + offset;
-        if (segment == kBlockSize) {
-            std::memcpy(reg.data(), feedback, kBlockSize);
-        } else {
-            const std::size_t keep = kBlockSize - chunk;
-            std::memmove(reg.data(), reg.data() + chunk, keep);
-            std::memcpy(reg.data() + keep, feedback, chunk);
-        }
+        // Shift the register by the bytes actually consumed. A final partial segment
+        // must not read a full block, or it would run past the buffers.
+        const std::size_t keep = kBlockSize - chunk;
+        std::memmove(reg.data(), reg.data() + chunk, keep);
+        std::memcpy(reg.data() + keep, feedback, chunk);
     }
     detail::secure_clear(keystream.data(), keystream.size());
     detail::secure_clear(reg.data(), reg.size());

@@ -232,6 +232,49 @@ void test_ctr_overflow() {
     CHECK_EQ(aes256_ctr_xcrypt(key, counter, std::vector<std::uint8_t>(16)).size(), std::size_t{16});
 }
 
+void test_cfb128_partial_blocks() {
+    const aes256_key key = key_from(kKey256);
+    const std::array<std::uint8_t, 16> iv = block256("000102030405060708090a0b0c0d0e0f");
+    for (std::size_t size : {std::size_t{17}, std::size_t{31}, std::size_t{33}, std::size_t{47}, std::size_t{63}}) {
+        std::vector<std::uint8_t> plain(size);
+        for (std::size_t i = 0; i < size; ++i) {
+            plain[i] = static_cast<std::uint8_t>((i * 9 + 4) & 0xFF);
+        }
+        const std::vector<std::uint8_t> sealed = aes256_cfb_encrypt(key, iv, plain, 128);
+        CHECK_EQ(sealed.size(), plain.size());
+        CHECK_BYTES(aes256_cfb_decrypt(key, iv, sealed, 128), plain);
+
+        // CFB is a stream mode: ciphertext for a partial final block is the prefix of
+        // the ciphertext for the same data extended to a full block.
+        std::vector<std::uint8_t> longer = plain;
+        longer.resize((size + 15) / 16 * 16, 0xA5);
+        const std::vector<std::uint8_t> full = aes256_cfb_encrypt(key, iv, longer, 128);
+        CHECK_BYTES(sealed, std::span<const std::uint8_t>(full).first(size));
+    }
+}
+
+void test_ctr_counter_boundaries() {
+    const aes256_key key = key_from(kKey256);
+
+    // A zero counter is legal as long as the range does not wrap.
+    const std::array<std::uint8_t, 16> zero{};
+    CHECK_EQ(aes256_ctr_xcrypt(key, zero, std::vector<std::uint8_t>(16)).size(), std::size_t{16});
+    CHECK_EQ(aes256_ctr_xcrypt(key, zero, std::vector<std::uint8_t>(32)).size(), std::size_t{32});
+
+    // counter = 2^128 - 2.
+    std::array<std::uint8_t, 16> near_max{};
+    near_max.fill(0xFF);
+    near_max[15] = 0xFE;
+    CHECK_EQ(aes256_ctr_xcrypt(key, near_max, std::vector<std::uint8_t>(32)).size(), std::size_t{32});
+    CHECK_THROWS_AS(aes256_ctr_xcrypt(key, near_max, std::vector<std::uint8_t>(33)), std::invalid_argument);
+
+    // counter = 2^128 - 1.
+    std::array<std::uint8_t, 16> max{};
+    max.fill(0xFF);
+    CHECK_EQ(aes256_ctr_xcrypt(key, max, std::vector<std::uint8_t>(16)).size(), std::size_t{16});
+    CHECK_THROWS_AS(aes256_ctr_xcrypt(key, max, std::vector<std::uint8_t>(17)), std::invalid_argument);
+}
+
 }  // namespace
 
 int main() {
@@ -245,6 +288,8 @@ int main() {
     test_cfb8_generated_vectors();
     test_xts_generated_vectors();
     test_ctr_overflow();
+    test_cfb128_partial_blocks();
+    test_ctr_counter_boundaries();
     return test_util::finish("crypto_aes_modes");
 }
 
