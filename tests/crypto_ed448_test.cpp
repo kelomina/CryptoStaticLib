@@ -100,6 +100,11 @@ void test_rejects_tampering() {
     CHECK(order.size() == 56);
     std::copy(order.begin(), order.end(), out_of_range.begin() + 57);
     CHECK(!ed448_verify(public_key, message, out_of_range));
+
+    // RFC 8032 section 5.2.7: S is 57 bytes; a nonzero 57th octet means S >= L.
+    ed448_signature high_octet = ed448_sign(seed, message);
+    high_octet[113] = 0x01;
+    CHECK(!ed448_verify(public_key, message, high_octet));
 }
 
 }  // namespace

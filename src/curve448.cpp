@@ -232,13 +232,6 @@ bool bytes_less_than_order(const std::uint8_t bytes[56]) {
     return false;
 }
 
-bool all_zero(const std::uint8_t* bytes, std::size_t length) {
-    std::uint8_t accumulator = 0;
-    for (std::size_t i = 0; i < length; ++i) {
-        accumulator = static_cast<std::uint8_t>(accumulator | bytes[i]);
-    }
-    return accumulator == 0;
-}
 
 }  // namespace
 
@@ -416,7 +409,8 @@ const fe448& fe448_d() {
 
 const fe448& fe448_sqrt_minus_d() {
     static const fe448 value = [] {
-        // RFC 9496 specifies the negative (odd) root of -d.
+        // RFC 9496 section 5.1 fixes SQRT_MINUS_D as the even root of -d,
+        // i.e. the negation of the principal power.
         return fe448_neg(fe448_pow(fe448_neg(fe448_d()), kExponentPplus1over4));
     }();
     return value;

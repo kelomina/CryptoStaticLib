@@ -186,13 +186,6 @@ bool bytes_less_than_order(const std::uint8_t bytes[32]) {
     return false;
 }
 
-bool all_zero(const std::uint8_t* bytes, std::size_t length) {
-    std::uint8_t accumulator = 0;
-    for (std::size_t i = 0; i < length; ++i) {
-        accumulator |= bytes[i];
-    }
-    return accumulator == 0;
-}
 
 }  // namespace
 
@@ -573,7 +566,6 @@ void scalar25519_reduce(std::uint8_t out[32], const std::uint8_t* input,
 
 void scalar25519_muladd(std::uint8_t out[32], const std::uint8_t a[32],
                         const std::uint8_t b[32], const std::uint8_t c[32]) {
-    const scalar25519 ar = reduce_bytes(a, 32);
     const scalar25519 br = reduce_bytes(b, 32);
     const scalar25519 cr = reduce_bytes(c, 32);
     scalar25519 result{};
@@ -586,7 +578,6 @@ void scalar25519_muladd(std::uint8_t out[32], const std::uint8_t a[32],
     }
     result = scalar_add_mod(result, cr);
     scalar_to_bytes(result, out);
-    (void)ar;
 }
 
 std::array<std::uint8_t, 32> x25519_impl(const std::uint8_t scalar[32],
@@ -637,9 +628,6 @@ std::array<std::uint8_t, 32> x25519_impl(const std::uint8_t scalar[32],
     const fe25519 result = fe25519_mul(x2, fe25519_invert(z2));
     std::array<std::uint8_t, 32> out = fe25519_to_bytes(result);
     out[31] &= 0x7f;
-    if (all_zero(out.data(), out.size())) {
-        return out;
-    }
     return out;
 }
 

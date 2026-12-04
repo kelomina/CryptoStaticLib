@@ -114,6 +114,11 @@ bool ed448_verify(const ed448_public_key& public_key,
                   std::span<const std::uint8_t> context) {
     const std::vector<std::uint8_t> dom = make_dom4(context);
 
+    // RFC 8032 section 5.2.7: S is a 57-byte little-endian integer and MUST be
+    // < L; since L < 2^446, any nonzero value in the last octet is out of range.
+    if (signature[113] != 0) {
+        return false;
+    }
     std::array<std::uint8_t, 56> S{};
     std::memcpy(S.data(), signature.data() + 57, 56);
     if (!detail::scalar448_is_canonical(S.data())) {
