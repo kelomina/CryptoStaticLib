@@ -2,6 +2,20 @@
 
 本项目变更记录遵循 Keep a Changelog 风格，版本号遵循 SemVer。
 
+## 0.4.0 - 2026-12-05
+
+### 新增
+
+- SLH-DSA 后量子签名（FIPS 205），覆盖 SHA2 / SHAKE 两组 128/192/256 位安全级别的 s/f 共 12 个参数集。
+- `slhdsa_keygen` / `slhdsa_sign` / `slhdsa_verify` 与 `slhdsa_sizes_for`，纯 SLH-DSA（空 context），支持确定性与 hedged 变体。
+- 公共头文件扩展至 16 个，新增 `slhdsa.h` 并纳入伞头。
+- NIST ACVP 样例向量 `tests/data/slhdsa-kat.rsp`（keygen/siggen/sigver 含失败用例），CTest 目标增至 18 个。
+- `shake256` 新增零分配 `squeeze(std::span<std::uint8_t>)` 重载。
+
+### 变更
+
+- 版本号升至 `0.4.0`。
+
 ## 0.3.0 - 2026-12-05
 
 ### 新增

@@ -39,6 +39,7 @@
 | Ed448 | RFC 8032 §7.4 | 空/单字节消息、上下文、篡改 |
 | Ristretto255 | RFC 9496 附录 A | 生成元倍数、非法编码拒绝、`from_uniform` |
 | Decaf448 | RFC 9496 附录 B | 生成元倍数、非法编码拒绝、`from_uniform` |
+| SLH-DSA | NIST ACVP-Server FIPS 205 样例向量（`tests/data/slhdsa-kat.rsp`） | 12 参数集 keygen/siggen/sigver（含失败用例） |
 
 ## 生成器 suite 清单
 

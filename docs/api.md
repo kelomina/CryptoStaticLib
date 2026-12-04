@@ -1,6 +1,6 @@
 # API 说明
 
-CryptoStaticLib 0.3.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF 与非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）。所有符号位于 `crypto_static_lib` 命名空间。
+CryptoStaticLib 0.4.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）与后量子签名（SLH-DSA）。所有符号位于 `crypto_static_lib` 命名空间。
 
 ## 头文件
 
@@ -8,7 +8,7 @@ CryptoStaticLib 0.3.0 提供零第三方依赖的 C++20 静态密码库，覆盖
 #include <crypto_static_lib/crypto_static_lib.h>  // 伞头
 ```
 
-伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`。也可以单独包含某个模块头。
+伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`。也可以单独包含某个模块头。
 
 ## 错误模型
 
@@ -79,7 +79,7 @@ std::vector<std::uint8_t> xchacha20poly1305_open(const std::array<std::uint8_t,3
 
 `sha256` / `sha384` / `sha512` 为增量式 class，提供 `update`、`finish` 与静态 `hash`。`finish()` 幂等；`finish()` 后 `update` 抛 `logic_error`。
 
-`sha3_256` / `sha3_384` / `sha3_512` 语义相同。`shake128` / `shake256` 提供 `squeeze(n)`：`squeeze(0)` 不改变状态、不 finalize；首次 `squeeze(n>0)` 后不允许再 `update`，多次 `squeeze` 连续输出。
+`sha3_256` / `sha3_384` / `sha3_512` 语义相同。`shake128` / `shake256` 提供 `squeeze(n)`：`squeeze(0)` 不改变状态、不 finalize；首次 `squeeze(n>0)` 后不允许再 `update`，多次 `squeeze` 连续输出。`shake256` 另有零分配重载 `squeeze(std::span<std::uint8_t>)`，写入与 span 长度相同的字节。
 
 ## MAC
 
@@ -178,6 +178,36 @@ bool decaf448_equal(const decaf448_element&, const decaf448_element&);
 ```
 
 RFC 9496 素阶群（Edwards448 的 4 阶商），生成元为 `2·B`。`decode` 拒绝非规范、非负或非平方编码，抛 `crypto_error`。`from_uniform` 为 112 字节均匀串的 MAP 派生。
+
+## SLH-DSA
+
+```cpp
+enum class slhdsa_parameter_set {
+    sha2_128s, sha2_128f, sha2_192s, sha2_192f, sha2_256s, sha2_256f,
+    shake_128s, shake_128f, shake_192s, shake_192f, shake_256s, shake_256f,
+};
+struct slhdsa_sizes {
+    std::size_t seed_bytes;         // n
+    std::size_t public_key_bytes;   // 2n
+    std::size_t private_key_bytes;  // 4n
+    std::size_t signature_bytes;
+};
+slhdsa_sizes slhdsa_sizes_for(slhdsa_parameter_set set) noexcept;
+std::vector<std::uint8_t> slhdsa_keygen(slhdsa_parameter_set set,
+                                        std::span<const std::uint8_t> sk_seed,
+                                        std::span<const std::uint8_t> sk_prf,
+                                        std::span<const std::uint8_t> pk_seed);
+std::vector<std::uint8_t> slhdsa_sign(slhdsa_parameter_set set,
+                                      std::span<const std::uint8_t> private_key,
+                                      std::span<const std::uint8_t> message,
+                                      std::span<const std::uint8_t> opt_rand = {});
+bool slhdsa_verify(slhdsa_parameter_set set,
+                   std::span<const std::uint8_t> public_key,
+                   std::span<const std::uint8_t> message,
+                   std::span<const std::uint8_t> signature);
+```
+
+FIPS 205 纯 SLH-DSA（空 context，域前缀 `0x00 0x00`），实现 SHA2 与 SHAKE 两组共 12 个参数集。私钥为 `4n` 字节 `SK.seed || SK.prf || PK.seed || PK.root`，公钥为 `2n` 字节 `PK.seed || PK.root`，签名长度 7856–49856 字节。`slhdsa_keygen` 的三个种子各 `n` 字节；`slhdsa_sign` 的 `opt_rand` 为空时采用确定性变体（`opt_rand = PK.seed`），否则须为 `n` 字节（hedged）。长度不合法抛 `std::invalid_argument`；`slhdsa_verify` 对长度不符或签名无效返回 `false`。
 
 ## 线程安全
 

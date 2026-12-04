@@ -34,8 +34,8 @@ int main() {
     using namespace crypto_static_lib;
 
     const version_info& info = version();
-    check(info.major == 0 && info.minor == 3 && info.patch == 0, "version is 0.3.0");
-    check(info.text == "0.3.0", "version text is 0.3.0");
+    check(info.major == 0 && info.minor == 4 && info.patch == 0, "version is 0.4.0");
+    check(info.text == "0.4.0", "version text is 0.4.0");
 
     // SHA-256("abc")
     const std::string abc = "abc";

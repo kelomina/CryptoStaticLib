@@ -77,6 +77,8 @@ public:
     shake256() noexcept;
     void update(std::span<const std::uint8_t> data);
     std::vector<std::uint8_t> squeeze(std::size_t length);
+    /// Writes exactly `out.size()` bytes into a caller buffer without allocating.
+    void squeeze(std::span<std::uint8_t> out);
 
 private:
     std::array<std::uint64_t, 25> state_{};

@@ -29,6 +29,9 @@ add_crypto_test(CryptoStaticLibX448Tests crypto_x448_test.cpp crypto_x448)
 add_crypto_test(CryptoStaticLibEd448Tests crypto_ed448_test.cpp crypto_ed448)
 add_crypto_test(CryptoStaticLibRistretto255Tests crypto_ristretto255_test.cpp crypto_ristretto255)
 add_crypto_test(CryptoStaticLibDecaf448Tests crypto_decaf448_test.cpp crypto_decaf448)
+add_crypto_test(CryptoStaticLibSlhdsaTests crypto_slhdsa_test.cpp crypto_slhdsa)
+target_compile_definitions(CryptoStaticLibSlhdsaTests PRIVATE
+    SLHDSA_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/slhdsa-kat.rsp")
 # <<< append test targets here
 
 

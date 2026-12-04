@@ -28,6 +28,7 @@
 | X448 | `src/x448.cpp` | `curve448_internal.h` |
 | Ed448 | `src/ed448.cpp` | `curve448_internal.h`、`secure_clear.h` |
 | Decaf448 | `src/decaf448.cpp` | `curve448_internal.h` |
+| SLH-DSA | `src/slhdsa.cpp` | `sha2.h`、`sha3.h`、`mac.h`、`byte_order.h`、`secure_clear.h` |
 
 ## 错误模型
 
@@ -49,6 +50,7 @@
 | HMAC ipad/opad | 各 `hmac_*_ctx` 构造与 `finish` |
 | Ed25519 扩展私钥标量 | `ed25519_sign` 结束与异常路径 `secure_clear` |
 | Ed448 扩展私钥标量 | `ed448_sign` 结束与异常路径 `secure_clear` |
+| SLH-DSA WOTS+ / FORS 中间值 | `slhdsa.cpp` 中显式 `secure_clear` |
 
 认证标签比较统一使用 `detail::ct_equal`（逐字节 XOR 累积），填充校验逐字节累积非法标志。
 

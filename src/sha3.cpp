@@ -231,8 +231,14 @@ void shake256::update(std::span<const std::uint8_t> data) {
 }
 
 std::vector<std::uint8_t> shake256::squeeze(std::size_t length) {
-    if (length == 0) {
-        return {};
+    std::vector<std::uint8_t> out(length);
+    squeeze(std::span<std::uint8_t>(out.data(), out.size()));
+    return out;
+}
+
+void shake256::squeeze(std::span<std::uint8_t> out) {
+    if (out.empty()) {
+        return;
     }
     if (!finalized_) {
         finalize_rate(state_, std::span<const std::uint8_t>(buffer_.data(), buffered_), 136, 0x1F);
@@ -240,8 +246,7 @@ std::vector<std::uint8_t> shake256::squeeze(std::size_t length) {
         squeeze_offset_ = 0;
         finalized_ = true;
     }
-    std::vector<std::uint8_t> out(length);
-    for (std::size_t i = 0; i < length; ++i) {
+    for (std::size_t i = 0; i < out.size(); ++i) {
         if (squeeze_offset_ == 136) {
             keccak_f1600(state_.data());
             squeeze_offset_ = 0;
@@ -249,7 +254,6 @@ std::vector<std::uint8_t> shake256::squeeze(std::size_t length) {
         const std::size_t index = squeeze_offset_++;
         out[i] = static_cast<std::uint8_t>(state_[index / 8] >> (8 * (index % 8)));
     }
-    return out;
 }
 
 }  // namespace crypto_static_lib

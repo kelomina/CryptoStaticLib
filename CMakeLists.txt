@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CryptoStaticLib VERSION 0.3.0 LANGUAGES CXX)
+project(CryptoStaticLib VERSION 0.4.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -26,6 +26,7 @@ set(CRYPTO_STATIC_LIB_SOURCES
     src/ed448.cpp
     src/ristretto255.cpp
     src/decaf448.cpp
+    src/slhdsa.cpp
     # <<< append sources here
 )
 
@@ -75,6 +76,7 @@ install(FILES
     include/crypto_static_lib/ed448.h
     include/crypto_static_lib/ristretto255.h
     include/crypto_static_lib/decaf448.h
+    include/crypto_static_lib/slhdsa.h
     # <<< append headers here
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/crypto_static_lib
 )
