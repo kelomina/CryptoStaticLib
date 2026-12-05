@@ -19,15 +19,15 @@ int main() {
     bool ok = true;
 
     ok = expect(CRYPTO_STATIC_LIB_VERSION_MAJOR == 0, "macro major must be 0") && ok;
-    ok = expect(CRYPTO_STATIC_LIB_VERSION_MINOR == 4, "macro minor must be 4") && ok;
+    ok = expect(CRYPTO_STATIC_LIB_VERSION_MINOR == 5, "macro minor must be 5") && ok;
     ok = expect(CRYPTO_STATIC_LIB_VERSION_PATCH == 0, "macro patch must be 0") && ok;
-    ok = expect(std::string_view{CRYPTO_STATIC_LIB_VERSION_TEXT} == "0.4.0", "macro text must be 0.4.0") && ok;
+    ok = expect(std::string_view{CRYPTO_STATIC_LIB_VERSION_TEXT} == "0.5.0", "macro text must be 0.5.0") && ok;
 
     const crypto_static_lib::version_info& info = crypto_static_lib::version();
     ok = expect(info.major == 0, "version().major must be 0") && ok;
-    ok = expect(info.minor == 4, "version().minor must be 4") && ok;
+    ok = expect(info.minor == 5, "version().minor must be 5") && ok;
     ok = expect(info.patch == 0, "version().patch must be 0") && ok;
-    ok = expect(info.text == "0.4.0", "version().text must be 0.4.0") && ok;
+    ok = expect(info.text == "0.5.0", "version().text must be 0.5.0") && ok;
 
     if (!ok) {
         return 1;

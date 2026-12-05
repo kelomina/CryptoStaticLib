@@ -2,6 +2,19 @@
 
 本项目变更记录遵循 Keep a Changelog 风格，版本号遵循 SemVer。
 
+## 0.5.0 - 2026-12-05
+
+### 新增
+
+- HQC 后量子 KEM（Hamming Quasi-Cyclic，HQC v5 参考实现），覆盖 HQC-128 / HQC-192 / HQC-256。
+- `hqc_keygen` / `hqc_encapsulate` / `hqc_decapsulate` 与 `hqc_sizes_for`；私钥为 32 字节主种子，密文为 `u || v || salt`，共享密钥 32 字节，支持隐式拒绝。
+- 公共头文件扩展至 17 个，新增 `hqc.h` 并纳入伞头。
+- 官方 KAT 子集 `tests/data/hqc-128-kat.rsp`、`hqc-192-kat.rsp`、`hqc-256-kat.rsp`（keygen 与 decaps 对齐官方向量，另含封装往返与篡改拒绝测试），CTest 目标增至 19 个。
+
+### 变更
+
+- 版本号升至 `0.5.0`。
+
 ## 0.4.0 - 2026-12-05
 
 ### 新增

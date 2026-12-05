@@ -2,7 +2,7 @@
 
 ## 测试目标
 
-CTest 共 18 个目标：`version`、`crypto_aes_block`、`crypto_aes_modes`、`crypto_aes_aead`、`crypto_xchacha20poly1305`、`crypto_blake2b`、`crypto_sha2`、`crypto_sha3`、`crypto_mac`、`crypto_kdf`、`crypto_argon2id`、`crypto_x25519`、`crypto_ed25519`、`crypto_x448`、`crypto_ed448`、`crypto_ristretto255`、`crypto_decaf448`、`crypto_slhdsa`。
+CTest 共 19 个目标：`version`、`crypto_aes_block`、`crypto_aes_modes`、`crypto_aes_aead`、`crypto_xchacha20poly1305`、`crypto_blake2b`、`crypto_sha2`、`crypto_sha3`、`crypto_mac`、`crypto_kdf`、`crypto_argon2id`、`crypto_x25519`、`crypto_ed25519`、`crypto_x448`、`crypto_ed448`、`crypto_ristretto255`、`crypto_decaf448`、`crypto_slhdsa`、`crypto_hqc`。
 
 `tests/test_util.h` 提供 `CHECK` / `CHECK_EQ` / `CHECK_THROWS_AS` / `CHECK_BYTES`，使用全局失败计数并在 `main` 返回非零，Release 下仍执行全部检查，不使用 `assert`。
 

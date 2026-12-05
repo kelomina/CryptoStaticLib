@@ -1,6 +1,6 @@
 # API 说明
 
-CryptoStaticLib 0.4.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）与后量子签名（SLH-DSA）。所有符号位于 `crypto_static_lib` 命名空间。
+CryptoStaticLib 0.5.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC）。所有符号位于 `crypto_static_lib` 命名空间。
 
 ## 头文件
 
@@ -8,7 +8,7 @@ CryptoStaticLib 0.4.0 提供零第三方依赖的 C++20 静态密码库，覆盖
 #include <crypto_static_lib/crypto_static_lib.h>  // 伞头
 ```
 
-伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`。也可以单独包含某个模块头。
+伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`、`hqc.h`。也可以单独包含某个模块头。
 
 ## 错误模型
 
@@ -208,6 +208,42 @@ bool slhdsa_verify(slhdsa_parameter_set set,
 ```
 
 FIPS 205 纯 SLH-DSA（空 context，域前缀 `0x00 0x00`），实现 SHA2 与 SHAKE 两组共 12 个参数集。私钥为 `4n` 字节 `SK.seed || SK.prf || PK.seed || PK.root`，公钥为 `2n` 字节 `PK.seed || PK.root`，签名长度 7856–49856 字节。`slhdsa_keygen` 的三个种子各 `n` 字节；`slhdsa_sign` 的 `opt_rand` 为空时采用确定性变体（`opt_rand = PK.seed`），否则须为 `n` 字节（hedged）。长度不合法抛 `std::invalid_argument`；`slhdsa_verify` 对长度不符或签名无效返回 `false`。
+
+## HQC
+
+```cpp
+enum class hqc_parameter_set { hqc_128, hqc_192, hqc_256 };
+
+struct hqc_sizes {
+    std::size_t seed_bytes;           // 32
+    std::size_t public_key_bytes;     // 32 + ceil(n/8)
+    std::size_t secret_key_bytes;     // 32
+    std::size_t ciphertext_bytes;     // ceil(n/8) + ceil(n1*n2/8) + 16
+    std::size_t shared_secret_bytes;  // 32
+    std::size_t message_bytes;        // k: 16 / 24 / 32
+};
+hqc_sizes hqc_sizes_for(hqc_parameter_set set) noexcept;
+
+struct hqc_keypair {
+    std::vector<std::uint8_t> public_key;
+    std::vector<std::uint8_t> secret_key;
+};
+struct hqc_encapsulation {
+    std::vector<std::uint8_t> ciphertext;
+    std::vector<std::uint8_t> shared_secret;
+};
+
+hqc_keypair hqc_keygen(hqc_parameter_set set, std::span<const std::uint8_t> seed);
+hqc_encapsulation hqc_encapsulate(hqc_parameter_set set,
+                                  std::span<const std::uint8_t> public_key,
+                                  std::span<const std::uint8_t> message,
+                                  std::span<const std::uint8_t> salt);
+std::vector<std::uint8_t> hqc_decapsulate(hqc_parameter_set set,
+                                          std::span<const std::uint8_t> secret_key,
+                                          std::span<const std::uint8_t> ciphertext);
+```
+
+HQC（Hamming Quasi-Cyclic）KEM，遵循 HQC v5 官方参考实现（pqc-hqc），覆盖 HQC-128 / HQC-192 / HQC-256。密钥生成由 32 字节主种子确定；私钥即该主种子，公钥为 `32 + ceil(n/8)` 字节（`SEED_BYTES || s`），密文为 `u || v || salt`，共享密钥 32 字节。`hqc_encapsulate` 为确定性接口：`message` 须为 `k` 字节（16 / 24 / 32），`salt` 恰为 16 字节，由调用方从 CSPRNG 提供。`hqc_decapsulate` 采用隐式拒绝，密文不匹配时返回由 `J` 导出的伪随机密钥。长度不合法抛 `std::invalid_argument`。
 
 ## 线程安全
 

@@ -32,6 +32,11 @@ add_crypto_test(CryptoStaticLibDecaf448Tests crypto_decaf448_test.cpp crypto_dec
 add_crypto_test(CryptoStaticLibSlhdsaTests crypto_slhdsa_test.cpp crypto_slhdsa)
 target_compile_definitions(CryptoStaticLibSlhdsaTests PRIVATE
     SLHDSA_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/slhdsa-kat.rsp")
+add_crypto_test(CryptoStaticLibHqcTests crypto_hqc_test.cpp crypto_hqc)
+target_compile_definitions(CryptoStaticLibHqcTests PRIVATE
+    HQC128_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-128-kat.rsp"
+    HQC192_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-192-kat.rsp"
+    HQC256_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-256-kat.rsp")
 # <<< append test targets here
 
 

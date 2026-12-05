@@ -34,7 +34,7 @@ cmake --install build/windows-x64-debug --prefix build/install-debug --config De
 cmake --install build/windows-x64-release --prefix build/install-release --config Release
 ```
 
-0.4.0 安装产物（16 个公共头，`version.h.in` 不安装）：
+0.5.0 安装产物（17 个公共头，`version.h.in` 不安装）：
 
 ```text
 build/install-debug/
@@ -54,6 +54,7 @@ build/install-debug/
 │   ├── ristretto255.h
 │   ├── decaf448.h
 │   ├── slhdsa.h
+│   ├── hqc.h
 │   └── version.h
 └── lib/
     ├── CryptoStaticLib.lib
@@ -67,7 +68,7 @@ build/install-debug/
 ## 下游消费
 
 ```cmake
-find_package(CryptoStaticLib 0.4.0 CONFIG REQUIRED)
+find_package(CryptoStaticLib 0.5.0 CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE CryptoStaticLib::CryptoStaticLib)
 ```
 
