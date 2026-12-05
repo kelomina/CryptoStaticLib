@@ -17,3 +17,4 @@
 #include <crypto_static_lib/slhdsa.h>
 #include <crypto_static_lib/hqc.h>
 #include <crypto_static_lib/cmce.h>
+#include <crypto_static_lib/bike.h>

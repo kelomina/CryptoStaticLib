@@ -40,6 +40,9 @@ target_compile_definitions(CryptoStaticLibHqcTests PRIVATE
 add_crypto_test(CryptoStaticLibCmceTests crypto_cmce_test.cpp crypto_cmce)
 target_compile_definitions(CryptoStaticLibCmceTests PRIVATE
     CMCE_KAT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+add_crypto_test(CryptoStaticLibBikeTests crypto_bike_test.cpp crypto_bike)
+target_compile_definitions(CryptoStaticLibBikeTests PRIVATE
+    BIKE_KAT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 # <<< append test targets here
 
 

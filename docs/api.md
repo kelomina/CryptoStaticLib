@@ -1,6 +1,6 @@
 # API 说明
 
-CryptoStaticLib 0.6.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC、Classic McEliece）。所有符号位于 `crypto_static_lib` 命名空间。
+CryptoStaticLib 0.7.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC、Classic McEliece、BIKE）。所有符号位于 `crypto_static_lib` 命名空间。
 
 ## 头文件
 
@@ -8,7 +8,7 @@ CryptoStaticLib 0.6.0 提供零第三方依赖的 C++20 静态密码库，覆盖
 #include <crypto_static_lib/crypto_static_lib.h>  // 伞头
 ```
 
-伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`、`hqc.h`、`cmce.h`。也可以单独包含某个模块头。
+伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`、`hqc.h`、`cmce.h`、`bike.h`。也可以单独包含某个模块头。
 
 ## 错误模型
 
@@ -295,6 +295,49 @@ Classic McEliece KEM（NIST 第四轮提交，2022-10-23 官方参考实现）�
 | mceliece8192128 / f | 1357824 | 14120 | 208 | 32 |
 
 `cmce_keygen` 为确定性接口：`delta` 为参考实现内部使用的 32 字节种子，重放同一 `delta` 可逐位复现公私钥；私钥布局为 `delta || pivots || g || controlbits || s`。`cmce_encapsulate` 以 32 字节 `coins` 经 SHAKE256 扩展后驱动重量 `t` 错误向量的拒绝采样，密文为伴随式。`cmce_decapsulate` 使用 Berlekamp 译码，失败时采用隐式拒绝（以私钥末尾 `s` 顶替错误向量），共享密钥为 SHAKE256 截断 32 字节。长度不合法抛 `std::invalid_argument`。
+
+## BIKE
+
+```cpp
+enum class bike_parameter_set { bike1, bike3, bike5 };
+
+struct bike_sizes {
+    std::size_t public_key_bytes;     // ceil(r/8)
+    std::size_t secret_key_bytes;     // 2 * public_key_bytes + 64
+    std::size_t ciphertext_bytes;     // public_key_bytes + 32
+    std::size_t shared_secret_bytes;  // 32
+    std::size_t seed_bytes;           // 64（s1 || s2）
+    std::size_t coins_bytes;          // 32（封装消息种子 m）
+};
+bike_sizes bike_sizes_for(bike_parameter_set set) noexcept;
+
+struct bike_keypair {
+    std::vector<std::uint8_t> public_key;
+    std::vector<std::uint8_t> secret_key;
+};
+struct bike_encapsulation {
+    std::vector<std::uint8_t> ciphertext;
+    std::vector<std::uint8_t> shared_secret;
+};
+
+bike_keypair bike_keygen(bike_parameter_set set, std::span<const std::uint8_t> seeds);
+bike_encapsulation bike_encapsulate(bike_parameter_set set,
+                                    std::span<const std::uint8_t> public_key,
+                                    std::span<const std::uint8_t> coins);
+std::vector<std::uint8_t> bike_decapsulate(bike_parameter_set set,
+                                           std::span<const std::uint8_t> secret_key,
+                                           std::span<const std::uint8_t> ciphertext);
+```
+
+BIKE（QC-MDPC KEM，BIKE v5.2，2024-10-10 官方参考实现），覆盖 BIKE-1 / BIKE-3 / BIKE-5。私钥布局为 `h0 || h1 || mu || sigma`（`h0`、`h1` 为重量 `dv` 的稀疏多项式，`mu` 为公钥前 32 字节，`sigma` 为 32 字节拒绝密钥），公钥为 `h = h1 * h0^-1 mod (x^r + 1)`，密文为 `c0 || c1`。`bike_keygen` 为确定性接口：`seeds` 恰为 64 字节，前 32 字节 `s1` 经 SHAKE256 顺序采样 `h0`、`h1`，后 32 字节为 `sigma`。`bike_encapsulate` 以 32 字节 `coins` 作消息种子 `m`，经 SHA3-384/SHAKE256 派生错误向量，共享密钥为 SHA3-384 截断 32 字节。`bike_decapsulate` 使用位翻转（BF）译码，失败时采用隐式拒绝（`sigma` 参与派生共享密钥）。各参数集尺寸：
+
+| 参数集 | 公钥 | 私钥 | 密文 | 共享密钥 |
+| --- | --- | --- | --- | --- |
+| BIKE-1 | 1541 | 3146 | 1573 | 32 |
+| BIKE-3 | 3083 | 6230 | 3115 | 32 |
+| BIKE-5 | 5122 | 10308 | 5154 | 32 |
+
+长度不合法抛 `std::invalid_argument`。
 
 ## 线程安全
 

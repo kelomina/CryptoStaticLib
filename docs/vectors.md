@@ -42,6 +42,7 @@
 | SLH-DSA | NIST ACVP-Server FIPS 205 样例向量（`tests/data/slhdsa-kat.rsp`） | 12 参数集 keygen/siggen/sigver（含失败用例） |
 | HQC | 官方参考实现 KAT 子集（`tests/data/hqc-128-kat.rsp` 等） | HQC-128/192/256 的 keygen 公钥与 decaps 共享密钥对齐官方向量，另测封装往返与篡改拒绝 |
 | Classic McEliece | 官方 KAT 子集（`tests/data/cmce-<set>-kat.rsp`）与官方 pk/sk 的 SHA-256 摘要（`tests/data/cmce-kat-sha256.txt`） | 10 个参数集的 keygen 公私钥（按官方摘要逐位校验）与 decaps 共享密钥对齐官方向量，另测封装往返与篡改拒绝 |
+| BIKE | 官方 KAT 子集（`tests/data/bike-1-kat.rsp`、`bike-3-kat.rsp`、`bike-5-kat.rsp`） | BIKE-1/3/5 的 keygen 公私钥、封装密文与共享密钥、decaps 共享密钥对齐官方向量，另测篡改拒绝 |
 
 ## 生成器 suite 清单
 

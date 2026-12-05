@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(CryptoStaticLib VERSION 0.6.0 LANGUAGES CXX)
+project(CryptoStaticLib VERSION 0.7.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -29,6 +29,7 @@ set(CRYPTO_STATIC_LIB_SOURCES
     src/slhdsa.cpp
     src/hqc.cpp
     src/cmce.cpp
+    src/bike.cpp
     # <<< append sources here
 )
 
@@ -81,6 +82,7 @@ install(FILES
     include/crypto_static_lib/slhdsa.h
     include/crypto_static_lib/hqc.h
     include/crypto_static_lib/cmce.h
+    include/crypto_static_lib/bike.h
     # <<< append headers here
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/crypto_static_lib
 )
