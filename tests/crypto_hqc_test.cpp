@@ -1,7 +1,11 @@
 #include <crypto_static_lib/hqc.h>
 
+#include <crypto_static_lib/aes.h>
+
 #include <algorithm>
+#include <array>
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -11,6 +15,75 @@
 namespace {
 
 using crypto_static_lib::hqc_parameter_set;
+
+// NIST AES-256 CTR DRBG (FromNIST rng.c) used to replay the official KAT seeds.
+class nist_drbg {
+public:
+    void init(std::span<const std::uint8_t> entropy48) {
+        key_.fill(0);
+        v_.fill(0);
+        update(entropy48);
+        reseed_counter_ = 1;
+    }
+
+    std::vector<std::uint8_t> generate(std::size_t length) {
+        std::vector<std::uint8_t> out(length, 0);
+        std::vector<std::uint8_t> block(16, 0);
+        std::size_t offset = 0;
+        while (offset < length) {
+            increment_v();
+            encrypt(v_, block);
+            const std::size_t take = std::min<std::size_t>(16, length - offset);
+            std::memcpy(out.data() + offset, block.data(), take);
+            offset += take;
+        }
+        update({});
+        ++reseed_counter_;
+        return out;
+    }
+
+private:
+    void encrypt(const std::array<std::uint8_t, 16>& block_in,
+                 std::vector<std::uint8_t>& block_out) {
+        crypto_static_lib::aes256_key key{};
+        std::memcpy(key.data(), key_.data(), 32);
+        const auto cipher =
+            crypto_static_lib::aes256_encrypt_block(key, std::span<const std::uint8_t, 16>(block_in));
+        std::memcpy(block_out.data(), cipher.data(), 16);
+    }
+
+    void increment_v() {
+        for (int j = 15; j >= 0; --j) {
+            if (v_[static_cast<std::size_t>(j)] == 0xFF) {
+                v_[static_cast<std::size_t>(j)] = 0;
+            } else {
+                ++v_[static_cast<std::size_t>(j)];
+                break;
+            }
+        }
+    }
+
+    void update(std::span<const std::uint8_t> provided) {
+        std::array<std::uint8_t, 48> temp{};
+        std::vector<std::uint8_t> block(16, 0);
+        for (int i = 0; i < 3; ++i) {
+            increment_v();
+            encrypt(v_, block);
+            std::memcpy(temp.data() + 16 * i, block.data(), 16);
+        }
+        if (!provided.empty()) {
+            for (std::size_t i = 0; i < 48; ++i) {
+                temp[i] ^= provided[i];
+            }
+        }
+        std::memcpy(key_.data(), temp.data(), 32);
+        std::memcpy(v_.data(), temp.data() + 32, 16);
+    }
+
+    std::array<std::uint8_t, 32> key_{};
+    std::array<std::uint8_t, 16> v_{};
+    int reseed_counter_ = 0;
+};
 
 struct kat_case {
     std::vector<std::uint8_t> seed;
@@ -70,38 +143,32 @@ void run_kat_file(hqc_parameter_set set, const char* path) {
         CHECK_EQ(kase.ciphertext.size(), sizes.ciphertext_bytes);
         CHECK_EQ(kase.shared_secret.size(), sizes.shared_secret_bytes);
 
-        // Key generation must reproduce the official public key from the
-        // master seed stored in the KAT secret key.
+        // Replay the official KAT randomness: the 48-byte DRBG seed yields the
+        // 32-byte KEM master seed, then the encapsulation message and salt.
+        nist_drbg drbg;
+        drbg.init(kase.seed);
+        const std::vector<std::uint8_t> seed_kem = drbg.generate(sizes.secret_key_bytes);
+        CHECK_BYTES(seed_kem, kase.secret_key);
+
         const auto pair = crypto_static_lib::hqc_keygen(
-            set, std::span<const std::uint8_t>(kase.secret_key));
+            set, std::span<const std::uint8_t>(seed_kem));
         CHECK_BYTES(pair.public_key, kase.public_key);
         CHECK_BYTES(pair.secret_key, kase.secret_key);
 
-        // Decapsulation of the official ciphertext must recover the secret.
-        const auto recovered = crypto_static_lib::hqc_decapsulate(
-            set, std::span<const std::uint8_t>(kase.secret_key),
-            std::span<const std::uint8_t>(kase.ciphertext));
-        CHECK_BYTES(recovered, kase.shared_secret);
+        const std::vector<std::uint8_t> message = drbg.generate(sizes.message_bytes);
+        const std::vector<std::uint8_t> salt = drbg.generate(16);
 
-        // Deterministic encapsulation round-trip.
-        std::vector<std::uint8_t> message(sizes.message_bytes, 0);
-        for (std::size_t i = 0; i < message.size(); ++i) {
-            message[i] = static_cast<std::uint8_t>(i * 7 + 1);
-        }
-        std::vector<std::uint8_t> salt(16, 0);
-        for (std::size_t i = 0; i < salt.size(); ++i) {
-            salt[i] = static_cast<std::uint8_t>(0xA0 + i);
-        }
         const auto encapsulated = crypto_static_lib::hqc_encapsulate(
             set, std::span<const std::uint8_t>(pair.public_key),
             std::span<const std::uint8_t>(message), std::span<const std::uint8_t>(salt));
-        CHECK_EQ(encapsulated.ciphertext.size(), sizes.ciphertext_bytes);
-        CHECK_EQ(encapsulated.shared_secret.size(), sizes.shared_secret_bytes);
+        CHECK_BYTES(encapsulated.ciphertext, kase.ciphertext);
+        CHECK_BYTES(encapsulated.shared_secret, kase.shared_secret);
 
-        const auto decapsulated = crypto_static_lib::hqc_decapsulate(
+        // Decapsulation of the official ciphertext must recover the secret.
+        const auto recovered = crypto_static_lib::hqc_decapsulate(
             set, std::span<const std::uint8_t>(pair.secret_key),
-            std::span<const std::uint8_t>(encapsulated.ciphertext));
-        CHECK_BYTES(decapsulated, encapsulated.shared_secret);
+            std::span<const std::uint8_t>(kase.ciphertext));
+        CHECK_BYTES(recovered, kase.shared_secret);
 
         // Tampered ciphertext must trigger implicit rejection (different key).
         auto tampered = encapsulated.ciphertext;

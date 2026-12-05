@@ -10,6 +10,7 @@
 - `bike_keygen` / `bike_encapsulate` / `bike_decapsulate` 与 `bike_sizes_for`；密钥生成由 64 字节 `s1 || s2` 确定性驱动，私钥为 `h0 || h1 || mu || sigma`，密文为 `c0 || c1`，共享密钥为 SHA3-384 截断 32 字节，解封装使用位翻转译码并支持隐式拒绝。
 - 公共头文件扩展至 19 个，新增 `bike.h` 并纳入伞头。
 - 官方 KAT 子集 `tests/data/bike-1-kat.rsp`、`bike-3-kat.rsp`、`bike-5-kat.rsp`（各取前两个官方向量，keygen/封装/解封装逐字节比对），测试另含封装往返与篡改拒绝，CTest 目标增至 21 个。
+- HQC KAT 测试扩展为完整官方对齐：以 NIST AES-256 CTR DRBG 重放 48 字节种子，逐字节校验 keygen 公私钥、封装密文与共享密钥及 decaps 共享密钥（HQC-128/192/256）。
 
 ### 变更
 
