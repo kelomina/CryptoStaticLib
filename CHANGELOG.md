@@ -6,10 +6,10 @@
 
 ### 新增
 
-- Classic McEliece 后量子 KEM（NIST 第四轮提交，2022-10-23 官方参考实现），覆盖 `mceliece348864` 与 `mceliece348864f`。
-- `cmce_keygen` / `cmce_encapsulate` / `cmce_decapsulate` 与 `cmce_sizes_for`；密钥生成由 32 字节 `delta` 确定性驱动，密文为 96 字节伴随式，共享密钥为 SHAKE256 截断 32 字节，解封装支持隐式拒绝。
+- Classic McEliece 后量子 KEM（NIST 第四轮提交，2022-10-23 官方参考实现），覆盖全部 10 个参数集：`mceliece348864`、`460896`、`6688128`、`6960119`、`8192128` 及各自 `f` 快速密钥生成变体。
+- `cmce_keygen` / `cmce_encapsulate` / `cmce_decapsulate` 与 `cmce_sizes_for`；密钥生成由 32 字节 `delta` 确定性驱动，密文为伴随式（96–208 字节），共享密钥为 SHAKE256 截断 32 字节，解封装支持隐式拒绝。
 - 公共头文件扩展至 18 个，新增 `cmce.h` 并纳入伞头。
-- 官方 KAT 子集 `tests/data/cmce-348864-kat.rsp`、`cmce-348864f-kat.rsp`（keygen 公私钥与 decaps 对齐官方向量，另含封装往返与篡改拒绝测试），CTest 目标增至 20 个。
+- 官方 KAT 子集 `tests/data/cmce-<set>-kat.rsp`（10 个参数集的 sk/ct/ss）与 `tests/data/cmce-kat-sha256.txt`（官方 pk/sk 的 SHA-256 摘要，用于逐位校验 keygen），测试另含封装往返与篡改拒绝，CTest 目标增至 20 个。
 
 ### 变更
 

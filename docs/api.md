@@ -248,7 +248,13 @@ HQC（Hamming Quasi-Cyclic）KEM，遵循 HQC v5 官方参考实现（pqc-hqc）
 ## Classic McEliece
 
 ```cpp
-enum class cmce_parameter_set { mceliece348864, mceliece348864f };
+enum class cmce_parameter_set {
+    mceliece348864, mceliece348864f,
+    mceliece460896, mceliece460896f,
+    mceliece6688128, mceliece6688128f,
+    mceliece6960119, mceliece6960119f,
+    mceliece8192128, mceliece8192128f,
+};
 
 struct cmce_sizes {
     std::size_t public_key_bytes;     // 261120
@@ -278,7 +284,17 @@ std::vector<std::uint8_t> cmce_decapsulate(cmce_parameter_set set,
                                            std::span<const std::uint8_t> ciphertext);
 ```
 
-Classic McEliece KEM（NIST 第四轮提交，2022-10-23 官方参考实现），覆盖 `mceliece348864` 与快速密钥生成变体 `mceliece348864f`（参数相同，`f` 变体在消元末段移动列并记录枢轴）。`cmce_keygen` 为确定性接口：`delta` 为参考实现内部使用的 32 字节种子，重放同一 `delta` 可逐位复现公私钥；私钥布局为 `delta || pivots || g || controlbits || s`。`cmce_encapsulate` 以 32 字节 `coins` 经 SHAKE256 扩展后驱动重量 `t` 错误向量的拒绝采样，密文为 96 字节伴随式。`cmce_decapsulate` 使用 Berlekamp 译码，失败时采用隐式拒绝（以私钥末尾 `s` 顶替错误向量），共享密钥为 SHAKE256 截断 32 字节。长度不合法抛 `std::invalid_argument`。
+Classic McEliece KEM（NIST 第四轮提交，2022-10-23 官方参考实现），覆盖全部 10 个参数集（`mceliece348864`、`460896`、`6688128`、`6960119`、`8192128` 及各自的 `f` 快速密钥生成变体；`f` 变体在消元末段移动列并记录枢轴）。各参数集尺寸：
+
+| 参数集 | 公钥 | 私钥 | 密文 | 共享密钥 |
+| --- | --- | --- | --- | --- |
+| mceliece348864 / f | 261120 | 6492 | 96 | 32 |
+| mceliece460896 / f | 524160 | 13608 | 156 | 32 |
+| mceliece6688128 / f | 1044992 | 13932 | 208 | 32 |
+| mceliece6960119 / f | 1047319 | 13948 | 194 | 32 |
+| mceliece8192128 / f | 1357824 | 14120 | 208 | 32 |
+
+`cmce_keygen` 为确定性接口：`delta` 为参考实现内部使用的 32 字节种子，重放同一 `delta` 可逐位复现公私钥；私钥布局为 `delta || pivots || g || controlbits || s`。`cmce_encapsulate` 以 32 字节 `coins` 经 SHAKE256 扩展后驱动重量 `t` 错误向量的拒绝采样，密文为伴随式。`cmce_decapsulate` 使用 Berlekamp 译码，失败时采用隐式拒绝（以私钥末尾 `s` 顶替错误向量），共享密钥为 SHAKE256 截断 32 字节。长度不合法抛 `std::invalid_argument`。
 
 ## 线程安全
 

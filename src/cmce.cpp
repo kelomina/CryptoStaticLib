@@ -31,10 +31,43 @@ struct cmce_params {
 
 cmce_params make_params(cmce_parameter_set set) {
     cmce_params p{};
-    p.m = 12;
-    p.t = 64;
-    p.n = 3488;
-    p.fast_keygen = (set == cmce_parameter_set::mceliece348864f);
+    switch (set) {
+        case cmce_parameter_set::mceliece348864:
+        case cmce_parameter_set::mceliece348864f:
+            p.m = 12;
+            p.t = 64;
+            p.n = 3488;
+            break;
+        case cmce_parameter_set::mceliece460896:
+        case cmce_parameter_set::mceliece460896f:
+            p.m = 13;
+            p.t = 96;
+            p.n = 4608;
+            break;
+        case cmce_parameter_set::mceliece6688128:
+        case cmce_parameter_set::mceliece6688128f:
+            p.m = 13;
+            p.t = 128;
+            p.n = 6688;
+            break;
+        case cmce_parameter_set::mceliece6960119:
+        case cmce_parameter_set::mceliece6960119f:
+            p.m = 13;
+            p.t = 119;
+            p.n = 6960;
+            break;
+        case cmce_parameter_set::mceliece8192128:
+        case cmce_parameter_set::mceliece8192128f:
+            p.m = 13;
+            p.t = 128;
+            p.n = 8192;
+            break;
+    }
+    p.fast_keygen = (set == cmce_parameter_set::mceliece348864f ||
+                     set == cmce_parameter_set::mceliece460896f ||
+                     set == cmce_parameter_set::mceliece6688128f ||
+                     set == cmce_parameter_set::mceliece6960119f ||
+                     set == cmce_parameter_set::mceliece8192128f);
     p.cond_bytes = static_cast<std::size_t>((1 << (p.m - 4)) * (2 * p.m - 1));
     p.irr_bytes = static_cast<std::size_t>(2 * p.t);
     p.pk_rows = static_cast<std::size_t>(p.m) * p.t;
@@ -83,6 +116,25 @@ std::uint16_t bitrev(std::uint16_t a, int bits) {
         a = static_cast<std::uint16_t>(a >> 1);
     }
     return r;
+}
+
+// dst ^= src & mask, where mask is either 0x00 or 0xFF.
+void row_xor(std::uint8_t* dst, const std::uint8_t* src, std::size_t n_bytes, std::uint8_t mask) {
+    if (mask == 0) {
+        return;
+    }
+    std::size_t i = 0;
+    for (; i + 8 <= n_bytes; i += 8) {
+        std::uint64_t a = 0;
+        std::uint64_t b = 0;
+        std::memcpy(&a, dst + i, 8);
+        std::memcpy(&b, src + i, 8);
+        a ^= b;
+        std::memcpy(dst + i, &a, 8);
+    }
+    for (; i < n_bytes; ++i) {
+        dst[i] ^= static_cast<std::uint8_t>(src[i] & mask);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -436,7 +488,11 @@ void support_gen(std::vector<std::uint16_t>& support, const std::uint8_t* cond_b
 // Polynomial arithmetic.
 // ---------------------------------------------------------------------------
 
-// Product in GF(2^m)[x]/(x^t + x^3 + x + 2).
+// Product in GF(2^m)[x] modulo the parameter-set Goppa modulus:
+//   t=64:  x^64  + x^3 + x + 2
+//   t=96:  x^96  + x^10 + x^9 + x^6 + 1
+//   t=119: x^119 + x^8 + 1
+//   t=128: x^128 + x^7 + x^2 + x + 1
 void poly_mul(std::vector<std::uint16_t>& out, const std::vector<std::uint16_t>& in0,
               const std::vector<std::uint16_t>& in1, const gf_field& gf, int t) {
     std::vector<std::uint16_t> prod(static_cast<std::size_t>(2 * t - 1), 0);
@@ -448,9 +504,29 @@ void poly_mul(std::vector<std::uint16_t>& out, const std::vector<std::uint16_t>&
     }
     for (int i = 2 * t - 2; i >= t; --i) {
         const std::uint16_t v = prod[static_cast<std::size_t>(i)];
-        prod[static_cast<std::size_t>(i - t + 3)] ^= v;
-        prod[static_cast<std::size_t>(i - t + 1)] ^= v;
-        prod[static_cast<std::size_t>(i - t)] ^= gf.mul(v, 2);
+        switch (t) {
+            case 64:
+                prod[static_cast<std::size_t>(i - t + 3)] ^= v;
+                prod[static_cast<std::size_t>(i - t + 1)] ^= v;
+                prod[static_cast<std::size_t>(i - t)] ^= gf.mul(v, 2);
+                break;
+            case 96:
+                prod[static_cast<std::size_t>(i - t + 10)] ^= v;
+                prod[static_cast<std::size_t>(i - t + 9)] ^= v;
+                prod[static_cast<std::size_t>(i - t + 6)] ^= v;
+                prod[static_cast<std::size_t>(i - t)] ^= v;
+                break;
+            case 119:
+                prod[static_cast<std::size_t>(i - t + 8)] ^= v;
+                prod[static_cast<std::size_t>(i - t)] ^= v;
+                break;
+            default:  // t == 128
+                prod[static_cast<std::size_t>(i - t + 7)] ^= v;
+                prod[static_cast<std::size_t>(i - t + 2)] ^= v;
+                prod[static_cast<std::size_t>(i - t + 1)] ^= v;
+                prod[static_cast<std::size_t>(i - t)] ^= v;
+                break;
+        }
     }
     for (int i = 0; i < t; ++i) {
         out[static_cast<std::size_t>(i)] = prod[static_cast<std::size_t>(i)];
@@ -558,11 +634,26 @@ int mov_columns(std::vector<std::uint8_t>& mat, std::size_t n_bytes, std::vector
                 const cmce_params& prm, std::uint64_t& pivots) {
     const std::size_t row = prm.pk_rows - 32;
     const std::size_t block_idx = row / 8;
+    const int tail = static_cast<int>(row % 8);
 
     std::uint64_t buf[32];
     std::uint64_t ctz_list[32];
+    std::uint8_t tmp[9];
+
     for (std::size_t i = 0; i < 32; ++i) {
-        buf[i] = load8(&mat[(row + i) * n_bytes + block_idx]);
+        const std::uint8_t* src = &mat[(row + i) * n_bytes + block_idx];
+        if (tail == 0) {
+            buf[i] = load8(src);
+        } else {
+            for (int j = 0; j < 9; ++j) {
+                tmp[j] = src[j];
+            }
+            for (int j = 0; j < 8; ++j) {
+                tmp[j] = static_cast<std::uint8_t>((tmp[j] >> tail) |
+                                                   static_cast<std::uint8_t>(tmp[j + 1] << (8 - tail)));
+            }
+            buf[i] = load8(tmp);
+        }
     }
 
     pivots = 0;
@@ -599,7 +690,21 @@ int mov_columns(std::vector<std::uint8_t>& mat, std::size_t n_bytes, std::vector
     }
 
     for (std::size_t i = 0; i < prm.pk_rows; ++i) {
-        std::uint64_t v = load8(&mat[i * n_bytes + block_idx]);
+        std::uint8_t* dst = &mat[i * n_bytes + block_idx];
+        std::uint64_t v;
+        if (tail == 0) {
+            v = load8(dst);
+        } else {
+            for (int k = 0; k < 9; ++k) {
+                tmp[k] = dst[k];
+            }
+            for (int k = 0; k < 8; ++k) {
+                tmp[k] = static_cast<std::uint8_t>((tmp[k] >> tail) |
+                                                   static_cast<std::uint8_t>(tmp[k + 1] << (8 - tail)));
+            }
+            v = load8(tmp);
+        }
+
         for (std::size_t j = 0; j < 32; ++j) {
             std::uint64_t d = v >> j;
             d ^= v >> static_cast<unsigned>(ctz_list[j]);
@@ -607,7 +712,21 @@ int mov_columns(std::vector<std::uint8_t>& mat, std::size_t n_bytes, std::vector
             v ^= d << static_cast<unsigned>(ctz_list[j]);
             v ^= d << j;
         }
-        store8(&mat[i * n_bytes + block_idx], v);
+
+        if (tail == 0) {
+            store8(dst, v);
+            continue;
+        }
+
+        store8(tmp, v);
+
+        const int old_next = dst[8];
+        dst[8] = static_cast<std::uint8_t>((old_next >> tail << tail) | (tmp[7] >> (8 - tail)));
+        dst[0] = static_cast<std::uint8_t>((tmp[0] << tail) | ((dst[0] << (8 - tail)) >> (8 - tail)));
+        for (int k = 7; k >= 1; --k) {
+            dst[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(
+                (tmp[k] << tail) | static_cast<std::uint8_t>(tmp[k - 1] >> (8 - tail)));
+        }
     }
 
     return 0;
@@ -709,9 +828,7 @@ int pk_gen(std::vector<std::uint8_t>& pk, const std::uint8_t* sk_g,
                 mask = static_cast<std::uint8_t>(mask >> j);
                 mask &= 1;
                 mask = static_cast<std::uint8_t>(0u - mask);
-                for (std::size_t c = 0; c < n_bytes; ++c) {
-                    mat[row * n_bytes + c] ^= static_cast<std::uint8_t>(mat[k * n_bytes + c] & mask);
-                }
+                row_xor(mat.data() + row * n_bytes, mat.data() + k * n_bytes, n_bytes, mask);
             }
 
             if (((mat[row * n_bytes + i] >> j) & 1) == 0) {
@@ -725,16 +842,25 @@ int pk_gen(std::vector<std::uint8_t>& pk, const std::uint8_t* sk_g,
                 std::uint8_t mask = static_cast<std::uint8_t>(mat[k * n_bytes + i] >> j);
                 mask &= 1;
                 mask = static_cast<std::uint8_t>(0u - mask);
-                for (std::size_t c = 0; c < n_bytes; ++c) {
-                    mat[k * n_bytes + c] ^= static_cast<std::uint8_t>(mat[row * n_bytes + c] & mask);
-                }
+                row_xor(mat.data() + k * n_bytes, mat.data() + row * n_bytes, n_bytes, mask);
             }
         }
     }
 
+    const std::size_t tail = prm.pk_rows % 8;
     for (std::size_t i = 0; i < prm.pk_rows; ++i) {
-        std::memcpy(pk.data() + i * prm.pk_row_bytes,
-                    mat.data() + i * n_bytes + prm.pk_rows / 8, prm.pk_row_bytes);
+        std::uint8_t* dst = pk.data() + i * prm.pk_row_bytes;
+        const std::uint8_t* src = mat.data() + i * n_bytes;
+        if (tail == 0) {
+            std::memcpy(dst, src + prm.pk_rows / 8, prm.pk_row_bytes);
+            continue;
+        }
+        std::size_t j = (prm.pk_rows - 1) / 8;
+        for (; j + 1 < n_bytes; ++j) {
+            *dst++ = static_cast<std::uint8_t>((src[j] >> tail) |
+                                               static_cast<std::uint8_t>(src[j + 1] << (8 - tail)));
+        }
+        *dst++ = static_cast<std::uint8_t>(src[j] >> tail);
     }
     return 0;
 }
@@ -889,20 +1015,20 @@ gf_field field_for(const cmce_params& prm) {
     gf_field gf{};
     gf.m = prm.m;
     gf.mask = (std::uint32_t{1} << prm.m) - 1;
-    gf.poly = 0x1009;  // x^12 + x^3 + 1
+    gf.poly = (prm.m == 12) ? 0x1009u : 0x201Bu;  // x^12+x^3+1 / x^13+x^4+x^3+x+1
     return gf;
 }
 
 void gen_e(std::vector<std::uint8_t>& e, shake256& stream, const cmce_params& prm,
            const gf_field& gf) {
     const int t = prm.t;
-    std::array<std::uint16_t, 128> ind{};
+    std::array<std::uint16_t, 256> ind{};
 
     while (true) {
         std::vector<std::uint8_t> buf(static_cast<std::size_t>(2 * t) * 2);
         stream.squeeze(buf);
 
-        std::array<std::uint16_t, 128> nums{};
+        std::array<std::uint16_t, 256> nums{};
         for (int i = 0; i < 2 * t; ++i) {
             nums[static_cast<std::size_t>(i)] =
                 load_gf(buf.data() + static_cast<std::size_t>(2 * i), gf.mask);
@@ -947,12 +1073,20 @@ void syndrome(std::vector<std::uint8_t>& s, const std::vector<std::uint8_t>& pk,
     std::vector<std::uint8_t> row(n_bytes, 0);
     const std::uint8_t* pk_ptr = pk.data();
 
+    const std::size_t tail = prm.pk_rows % 8;
+
     std::fill(s.begin(), s.end(), std::uint8_t{0});
 
     for (std::size_t i = 0; i < prm.pk_rows; ++i) {
         std::fill(row.begin(), row.end(), std::uint8_t{0});
         for (std::size_t j = 0; j < prm.pk_row_bytes; ++j) {
             row[n_bytes - prm.pk_row_bytes + j] = pk_ptr[j];
+        }
+        if (tail != 0) {
+            for (std::size_t j = n_bytes - 1; j + 1 > n_bytes - prm.pk_row_bytes; --j) {
+                row[j] = static_cast<std::uint8_t>((row[j] << tail) |
+                                                   static_cast<std::uint8_t>(row[j - 1] >> (8 - tail)));
+            }
         }
         row[i / 8] |= static_cast<std::uint8_t>(1u << (i % 8));
 

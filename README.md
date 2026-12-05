@@ -15,7 +15,7 @@ CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对
 - Ristretto255 / Decaf448（RFC 9496）
 - SLH-DSA 后量子签名（FIPS 205），SHA2 / SHAKE 两组 128/192/256 位 s/f 共 12 个参数集
 - HQC 后量子 KEM（HQC v5），HQC-128 / HQC-192 / HQC-256
-- Classic McEliece 后量子 KEM（NIST 第四轮，2022-10-23 参考实现），mceliece348864 / mceliece348864f
+- Classic McEliece 后量子 KEM（NIST 第四轮，2022-10-23 参考实现），mceliece348864 / 460896 / 6688128 / 6960119 / 8192128 及各自 `f` 变体共 10 个参数集
 
 ## 当前版本
 
