@@ -37,6 +37,10 @@ target_compile_definitions(CryptoStaticLibHqcTests PRIVATE
     HQC128_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-128-kat.rsp"
     HQC192_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-192-kat.rsp"
     HQC256_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/hqc-256-kat.rsp")
+add_crypto_test(CryptoStaticLibCmceTests crypto_cmce_test.cpp crypto_cmce)
+target_compile_definitions(CryptoStaticLibCmceTests PRIVATE
+    CMCE_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/cmce-348864-kat.rsp"
+    CMCEF_KAT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/cmce-348864f-kat.rsp")
 # <<< append test targets here
 
 

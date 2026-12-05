@@ -1,6 +1,6 @@
 # API 说明
 
-CryptoStaticLib 0.5.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC）。所有符号位于 `crypto_static_lib` 命名空间。
+CryptoStaticLib 0.6.0 提供零第三方依赖的 C++20 静态密码库，覆盖对称加密、AEAD、哈希、MAC、KDF、非对称（X25519 / Ed25519 / X448 / Ed448 / Ristretto255 / Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC、Classic McEliece）。所有符号位于 `crypto_static_lib` 命名空间。
 
 ## 头文件
 
@@ -8,7 +8,7 @@ CryptoStaticLib 0.5.0 提供零第三方依赖的 C++20 静态密码库，覆盖
 #include <crypto_static_lib/crypto_static_lib.h>  // 伞头
 ```
 
-伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`、`hqc.h`。也可以单独包含某个模块头。
+伞头文件依次包含 `error.h`、`version.h`、`aes.h`、`chacha20poly1305.h`、`sha2.h`、`sha3.h`、`mac.h`、`kdf.h`、`x25519.h`、`ed25519.h`、`x448.h`、`ed448.h`、`ristretto255.h`、`decaf448.h`、`slhdsa.h`、`hqc.h`、`cmce.h`。也可以单独包含某个模块头。
 
 ## 错误模型
 
@@ -244,6 +244,41 @@ std::vector<std::uint8_t> hqc_decapsulate(hqc_parameter_set set,
 ```
 
 HQC（Hamming Quasi-Cyclic）KEM，遵循 HQC v5 官方参考实现（pqc-hqc），覆盖 HQC-128 / HQC-192 / HQC-256。密钥生成由 32 字节主种子确定；私钥即该主种子，公钥为 `32 + ceil(n/8)` 字节（`SEED_BYTES || s`），密文为 `u || v || salt`，共享密钥 32 字节。`hqc_encapsulate` 为确定性接口：`message` 须为 `k` 字节（16 / 24 / 32），`salt` 恰为 16 字节，由调用方从 CSPRNG 提供。`hqc_decapsulate` 采用隐式拒绝，密文不匹配时返回由 `J` 导出的伪随机密钥。长度不合法抛 `std::invalid_argument`。
+
+## Classic McEliece
+
+```cpp
+enum class cmce_parameter_set { mceliece348864, mceliece348864f };
+
+struct cmce_sizes {
+    std::size_t public_key_bytes;     // 261120
+    std::size_t secret_key_bytes;     // 6492
+    std::size_t ciphertext_bytes;     // 96（伴随式）
+    std::size_t shared_secret_bytes;  // 32
+    std::size_t delta_bytes;          // 32（密钥生成种子）
+    std::size_t coins_bytes;          // 32（封装种子）
+};
+cmce_sizes cmce_sizes_for(cmce_parameter_set set) noexcept;
+
+struct cmce_keypair {
+    std::vector<std::uint8_t> public_key;
+    std::vector<std::uint8_t> secret_key;
+};
+struct cmce_encapsulation {
+    std::vector<std::uint8_t> ciphertext;
+    std::vector<std::uint8_t> shared_secret;
+};
+
+cmce_keypair cmce_keygen(cmce_parameter_set set, std::span<const std::uint8_t> delta);
+cmce_encapsulation cmce_encapsulate(cmce_parameter_set set,
+                                    std::span<const std::uint8_t> public_key,
+                                    std::span<const std::uint8_t> coins);
+std::vector<std::uint8_t> cmce_decapsulate(cmce_parameter_set set,
+                                           std::span<const std::uint8_t> secret_key,
+                                           std::span<const std::uint8_t> ciphertext);
+```
+
+Classic McEliece KEM（NIST 第四轮提交，2022-10-23 官方参考实现），覆盖 `mceliece348864` 与快速密钥生成变体 `mceliece348864f`（参数相同，`f` 变体在消元末段移动列并记录枢轴）。`cmce_keygen` 为确定性接口：`delta` 为参考实现内部使用的 32 字节种子，重放同一 `delta` 可逐位复现公私钥；私钥布局为 `delta || pivots || g || controlbits || s`。`cmce_encapsulate` 以 32 字节 `coins` 经 SHAKE256 扩展后驱动重量 `t` 错误向量的拒绝采样，密文为 96 字节伴随式。`cmce_decapsulate` 使用 Berlekamp 译码，失败时采用隐式拒绝（以私钥末尾 `s` 顶替错误向量），共享密钥为 SHAKE256 截断 32 字节。长度不合法抛 `std::invalid_argument`。
 
 ## 线程安全
 

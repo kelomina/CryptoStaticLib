@@ -30,6 +30,7 @@
 | Decaf448 | `src/decaf448.cpp` | `curve448_internal.h` |
 | SLH-DSA | `src/slhdsa.cpp` | `sha2.h`、`sha3.h`、`mac.h`、`byte_order.h`、`secure_clear.h` |
 | HQC | `src/hqc.cpp` | `sha3.h`、`secure_clear.h` |
+| Classic McEliece | `src/cmce.cpp` | `sha3.h` |
 
 ## 错误模型
 

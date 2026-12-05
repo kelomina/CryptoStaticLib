@@ -16,3 +16,4 @@
 #include <crypto_static_lib/decaf448.h>
 #include <crypto_static_lib/slhdsa.h>
 #include <crypto_static_lib/hqc.h>
+#include <crypto_static_lib/cmce.h>

@@ -41,6 +41,7 @@
 | Decaf448 | RFC 9496 附录 B | 生成元倍数、非法编码拒绝、`from_uniform` |
 | SLH-DSA | NIST ACVP-Server FIPS 205 样例向量（`tests/data/slhdsa-kat.rsp`） | 12 参数集 keygen/siggen/sigver（含失败用例） |
 | HQC | 官方参考实现 KAT 子集（`tests/data/hqc-128-kat.rsp` 等） | HQC-128/192/256 的 keygen 公钥与 decaps 共享密钥对齐官方向量，另测封装往返与篡改拒绝 |
+| Classic McEliece | 官方 KAT 子集（`tests/data/cmce-348864-kat.rsp`、`cmce-348864f-kat.rsp`） | mceliece348864 与 348864f 的 keygen 公私钥与 decaps 共享密钥对齐官方向量，另测封装往返与篡改拒绝 |
 
 ## 生成器 suite 清单
 

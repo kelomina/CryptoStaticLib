@@ -1,6 +1,6 @@
 # CryptoStaticLib
 
-CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对称加密、AEAD、哈希、MAC、KDF、非对称（X25519/Ed25519/X448/Ed448/Ristretto255/Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC）。所有实现仅使用 C++ 标准库，不联网、不引入外部运行时。
+CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对称加密、AEAD、哈希、MAC、KDF、非对称（X25519/Ed25519/X448/Ed448/Ristretto255/Decaf448）、后量子签名（SLH-DSA）与后量子 KEM（HQC、Classic McEliece）。所有实现仅使用 C++ 标准库，不联网、不引入外部运行时。
 
 ## 覆盖范围
 
@@ -15,12 +15,13 @@ CryptoStaticLib 是一个零第三方依赖的 C++20 静态密码库，提供对
 - Ristretto255 / Decaf448（RFC 9496）
 - SLH-DSA 后量子签名（FIPS 205），SHA2 / SHAKE 两组 128/192/256 位 s/f 共 12 个参数集
 - HQC 后量子 KEM（HQC v5），HQC-128 / HQC-192 / HQC-256
+- Classic McEliece 后量子 KEM（NIST 第四轮，2022-10-23 参考实现），mceliece348864 / mceliece348864f
 
 ## 当前版本
 
-- 版本：`0.5.0`（见 [CHANGELOG.md](CHANGELOG.md)）
+- 版本：`0.6.0`（见 [CHANGELOG.md](CHANGELOG.md)）
 - 构建系统：CMake 3.25+，Visual Studio 生成器，MSVC x64
-- 测试：19 个 CTest 目标，Debug/Release 均执行全部显式检查
+- 测试：20 个 CTest 目标，Debug/Release 均执行全部显式检查
 
 ## 目录结构
 
@@ -63,7 +64,7 @@ cmake --install build/windows-x64-debug --prefix build/install-debug --config De
 下游工程：
 
 ```cmake
-find_package(CryptoStaticLib 0.5.0 CONFIG REQUIRED)
+find_package(CryptoStaticLib 0.6.0 CONFIG REQUIRED)
 target_link_libraries(your_target PRIVATE CryptoStaticLib::CryptoStaticLib)
 ```
 
